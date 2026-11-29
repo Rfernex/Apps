@@ -1,0 +1,168 @@
+{
+  "format": "reading-room-zotero-categories",
+  "version": 2,
+  "revision": "zotero-collections-2026-10-02",
+  "source": "Exact Zotero collection hierarchy",
+  "categories": [
+    {
+      "name": "Work / RAship",
+      "key": "WPLKSQ2H",
+      "parent": "Work"
+    },
+    {
+      "name": "Research Projects / Master Thesis",
+      "key": "DR7NUXDT",
+      "parent": "Research Projects"
+    },
+    {
+      "name": "Economics Literature and courses / Japanese Economy",
+      "key": "B9BGH4PA",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Machine Learning",
+      "key": "T2YWDRSR",
+      "parent": null
+    },
+    {
+      "name": "History and humanities / Japanese History",
+      "key": "K3UU4B55",
+      "parent": "History and humanities"
+    },
+    {
+      "name": "Economics Literature and courses / Readings Topics",
+      "key": "9LFZESHS",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Economics Literature and courses / Readings labor",
+      "key": "3H62F65A",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Economics Literature and courses / Econometrics",
+      "key": "PSPVCKST",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Microeconomics",
+      "key": "E64TNHKJ",
+      "parent": null
+    },
+    {
+      "name": "citations-20251102T211911",
+      "key": "Q4L5H6W3",
+      "parent": null
+    },
+    {
+      "name": "Microeconomics",
+      "key": "NVRS4E59",
+      "parent": null
+    },
+    {
+      "name": "citations-20251204T182459",
+      "key": "SMVMDLJA",
+      "parent": null
+    },
+    {
+      "name": "Economics Literature and courses / Urban Economics",
+      "key": "L7QAYR3R",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Economics Literature and courses / Development",
+      "key": "MAG4FUK3",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Warwick",
+      "key": "RNW7R3LU",
+      "parent": null
+    },
+    {
+      "name": "Work / Toronto",
+      "key": "QGUEIHBX",
+      "parent": "Work"
+    },
+    {
+      "name": "ECG26",
+      "key": "FI54245H",
+      "parent": null
+    },
+    {
+      "name": "Economics Literature and courses / Comp Econ",
+      "key": "GYJVDZFU",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "History and humanities / JDR references",
+      "key": "XUK3KVVI",
+      "parent": "History and humanities"
+    },
+    {
+      "name": "Work / BOCCONI - Pension Reforms",
+      "key": "N28GXDQD",
+      "parent": "Work"
+    },
+    {
+      "name": "History and humanities / Naval History",
+      "key": "A7N63H8Q",
+      "parent": "History and humanities"
+    },
+    {
+      "name": "History and humanities / Italian history",
+      "key": "6STULS29",
+      "parent": "History and humanities"
+    },
+    {
+      "name": "Economics Literature and courses / Economic History",
+      "key": "KVBL6ZJQ",
+      "parent": "Economics Literature and courses"
+    },
+    {
+      "name": "Work / BOCCONI - Hiring",
+      "key": "RNNKHXFM",
+      "parent": "Work"
+    },
+    {
+      "name": "Work / BOCCONI - Other",
+      "key": "6C2NF7T5",
+      "parent": "Work"
+    },
+    {
+      "name": "Research Projects / Thesis topic 1",
+      "key": "3ZMY2Z5D",
+      "parent": "Research Projects"
+    },
+    {
+      "name": "Research Projects / Thesis topic 2",
+      "key": "GJJCKX5F",
+      "parent": "Research Projects"
+    },
+    {
+      "name": "Work",
+      "key": "KL46JICY",
+      "parent": null
+    },
+    {
+      "name": "Economics Literature and courses",
+      "key": "CCPUS3A7",
+      "parent": null
+    },
+    {
+      "name": "History and humanities",
+      "key": "SRXUZSBQ",
+      "parent": null
+    },
+    {
+      "name": "Research Projects",
+      "key": "QZ69IIM3",
+      "parent": null
+    },
+    {
+      "name": "Economics Literature and courses / Economic History / Lecture 1",
+      "key": "Z92T69CP",
+      "parent": "Economics Literature and courses / Economic History"
+    }
+  ]
+}

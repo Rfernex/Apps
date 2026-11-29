@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Refresh Italiano</title>
+<body style="font:16px/1.6 system-ui,sans-serif;max-width:38rem;margin:12vh auto;padding:0 1.25rem;color:#263e35">
+<h1>Refreshing Italiano…</h1>
+<p id="status">Removing this app’s offline files and worker. Your saved learning progress stays on this device.</p>
+<script>
+(() => {
+  const appRoot = new URL('./', location.href);
+  const status = document.querySelector('#status');
+  (async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith('italiano-')).map(name => caches.delete(name)));
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.filter(reg => reg.scope === appRoot.href).map(reg => reg.unregister()));
+    status.textContent = 'Offline cache cleared. Opening the current app…';
+    location.replace(new URL('./#cards', appRoot).href);
+  })().catch(error => {
+    status.textContent = `Could not refresh the offline cache: ${error.message}. Your saved learning progress is unchanged.`;
+  });
+})();
+</script>
+</body>
+</html>

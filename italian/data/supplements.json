@@ -1,0 +1,725 @@
+[
+  {
+    "id": "rule-prepositions",
+    "title": "Prepositions and contractions",
+    "body": "Italian prepositions link a noun or infinitive to the rest of the sentence. Di, a, da, in and su combine with definite articles: di + il = del; a + la = alla; in + il = nel. Meanings depend on context; a city normally uses a, a country in.",
+    "examples": [
+      {
+        "it": "Vengo dalla Francia e abito a Milano.",
+        "en": "I come from France and live in Milan."
+      },
+      {
+        "it": "Il quaderno è nello zaino.",
+        "en": "The notebook is in the backpack."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A1–A2",
+    "objective": "Choose simple or contracted prepositions for place, origin and possession.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Formation",
+        "body": "The simple prepositions are di, a, da, in, con, su, per, tra and fra. Five regularly combine with definite articles: di + il → del, a + il → al, da + il → dal, in + il → nel, su + il → sul. The other columns follow the article: dello / della / dell’ / dei / degli / delle; allo / alla / all’ / ai / agli / alle; dallo / dalla / dall’ / dai / dagli / dalle; nello / nella / nell’ / nei / negli / nelle; sullo / sulla / sull’ / sui / sugli / sulle."
+      },
+      {
+        "title": "Meaning and choice",
+        "body": "Use a with cities: a Torino. Use in with countries or regions: in Italia, in Toscana. Di can express belonging or origin; da can express movement from a place or going to a person. Con means with, per can introduce purpose, and tra/fra can express between or a future interval. Many combinations belong to the verb or noun: imparare a, cercare di, bisogno di."
+      },
+      {
+        "title": "Avoid the trap",
+        "body": "Do not translate French or English prepositions one word at a time. “At the doctor’s” is dal medico. Do not combine an already contracted preposition with another article: nel libro, not nel il libro."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Il libro è ___ tavolo.",
+      "choices": [
+        "su il",
+        "sul",
+        "sullo"
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Combine in + gli, then translate “in the offices”.",
+        "answer": "in + gli = negli; negli uffici. The noun begins with a vowel, so gli is the relevant article."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-objects",
+    "title": "Object and reflexive pronouns",
+    "body": "Unstressed object pronouns normally precede a finite verb: lo vedo, ti chiamo. Mi, ti, si, ci and vi can also be reflexive when the subject and object refer to the same person. Their exact role needs sentence context.",
+    "examples": [
+      {
+        "it": "Vedo Anna. La vedo.",
+        "en": "I see Anna. I see her."
+      },
+      {
+        "it": "Scrivo a Luca. Gli scrivo.",
+        "en": "I write to Luca. I write to him."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2",
+    "objective": "Distinguish direct, indirect and reflexive pronouns and place them correctly.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Forms and roles",
+        "body": "Direct objects answer whom or what: mi, ti, lo/la, ci, vi, li/le. Indirect objects refer to the recipient, often a + a person: mi, ti, gli/le, ci, vi; gli is also common for plural recipients. Reflexives refer back to the subject: mi, ti, si, ci, vi, si. The same written form can therefore have different functions."
+      },
+      {
+        "title": "Position",
+        "body": "With a finite indicative verb, the weak pronoun normally comes first: la vedo, gli scrivo, mi lavo. With an infinitive, it attaches after the final -e is removed: vederla, scrivergli. With a modal, both placements are possible: la voglio vedere / voglio vederla. Positive informal commands usually attach it: guardalo; formal commands put it before the verb: lo guardi."
+      },
+      {
+        "title": "Past tense and agreement",
+        "body": "Reflexives take essere and their participle agrees with the subject: Maria si è lavata. With avere, preceding direct-object lo, la, li, le normally require participle agreement: le ho viste. Do not infer “reflexive” just because you see mi: mi telefona means “he/she calls me”."
+      }
+    ],
+    "quiz": {
+      "question": "Replace “i biglietti” in Compro i biglietti.",
+      "choices": [
+        "Gli compro.",
+        "Le compro.",
+        "Li compro."
+      ],
+      "answer": 2
+    },
+    "practice": [
+      {
+        "prompt": "Replace “a Maria” in Telefono a Maria. Explain its role.",
+        "answer": "Le telefono. Le is an indirect-object pronoun: telefonare a qualcuno."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-progressive",
+    "title": "Stare + gerundio",
+    "body": "Stare + gerund describes an action in progress: sto parlando, stavo leggendo. The gerund itself does not change for person; stare carries the person and tense. Italian often also uses a simple present where English uses a progressive.",
+    "examples": [
+      {
+        "it": "Stiamo preparando la cena.",
+        "en": "We are preparing dinner."
+      },
+      {
+        "it": "Stavo leggendo quando sei arrivata.",
+        "en": "I was reading when you arrived."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2",
+    "objective": "Describe an action unfolding at a particular present or past moment.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Formation",
+        "body": "Conjugate stare, then add an invariable gerund. Regular -are verbs use -ando (parlando); -ere and -ire use -endo (leggendo, dormendo). Useful irregulars are facendo, dicendo and bevendo. Present stare: sto, stai, sta, stiamo, state, stanno. Imperfect stare: stavo, stavi, stava, stavamo, stavate, stavano."
+      },
+      {
+        "title": "When to use it",
+        "body": "The construction focuses on an action in progress: adesso sto leggendo; alle otto stavo cucinando. The simple present may also describe current action, but it also covers habits and general facts. For an interrupted action, combine an imperfect progressive background with a completed event: stavo dormendo quando hai chiamato."
+      },
+      {
+        "title": "Pronouns and limits",
+        "body": "A pronoun may precede stare or attach to the gerund: lo sto leggendo / sto leggendolo. Never change the gerund for the subject’s gender or number. Do not automatically use a progressive wherever English does: ordinary permanent characteristics and habits generally use a simple tense."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Noi ___ parlando.",
+      "choices": [
+        "stanno",
+        "stiamo",
+        "stavo"
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Put “Studio adesso” into the progressive, then into the past progressive.",
+        "answer": "Sto studiando adesso. Stavo studiando. The gerund stays unchanged; stare carries person and tense."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "references": [
+      {
+        "title": "Accademia della Crusca · stare + gerundio",
+        "url": "https://accademiadellacrusca.it/it/consulenza/stai-leggendo-la-risposta-sulla-perifrasi-progressiva-stare--gerundio-del-verbo-stare-e-del-verbo-essere/1413"
+      }
+    ]
+  },
+  {
+    "id": "rule-cine",
+    "title": "Ci and ne",
+    "body": "Ci can stand for a place: ci vado (I go there). Ne can replace di + a noun, especially a quantity: ne ho tre (I have three of them). Both have other uses, so inspect the whole sentence.",
+    "examples": [
+      {
+        "it": "Sei mai stato a Napoli? Sì, ci sono stato.",
+        "en": "Have you ever been to Naples? Yes, I have been there."
+      },
+      {
+        "it": "Quanta acqua vuoi? Ne voglio un po’.",
+        "en": "How much water do you want? I want a little."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2",
+    "objective": "Use ci for a place or selected complements and ne for di-complements or quantities.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Ci: replacing a place",
+        "body": "Ci can replace a place introduced by a, in or other locative expressions: vai a Roma? Sì, ci vado. It also appears in verb combinations such as pensare a: ci penso. This locative or complement use differs from ci meaning us or ourselves. In c’è / ci sono, ci is part of an existential construction."
+      },
+      {
+        "title": "Ne: replacing di + a phrase",
+        "body": "Ne can stand for a di-complement: parli di quel libro? Ne parlo spesso. In a quantity expression, retain the quantity while replacing the noun: quanti libri hai? Ne ho tre. A negative quantity can be non ne ho nessuno. Ne can also indicate movement away from somewhere in particular constructions."
+      },
+      {
+        "title": "Position and pitfalls",
+        "body": "Ci and ne normally precede a finite verb, but attach to an infinitive: andarci, parlarne. Do not drop the number when the answer specifically gives a quantity. The spelling ci alone cannot reveal its grammatical role; identify what it refers back to. In a past quantity construction, participle agreement can be involved: ne ho comprate due (mele)."
+      }
+    ],
+    "quiz": {
+      "question": "Answer: Quanti quaderni hai? (two)",
+      "choices": [
+        "Ci ho due.",
+        "Ne ho due.",
+        "Li ho."
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Replace “di questo problema” in Parliamo di questo problema.",
+        "answer": "Ne parliamo. The original complement begins with di, and ne replaces that complement."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-trapassato",
+    "title": "An event before another past event",
+    "body": "The trapassato prossimo uses imperfect avere or essere + past participle. It describes something already completed before another past moment. With essere the participle agrees with the subject.",
+    "examples": [
+      {
+        "it": "Avevo già letto il messaggio quando mi hai chiamato.",
+        "en": "I had already read the message when you called me."
+      },
+      {
+        "it": "Le ospiti erano partite prima di mezzogiorno.",
+        "en": "The female guests had left before noon."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2",
+    "objective": "Place a completed action before another past reference point.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Formation",
+        "body": "Use the imperfect of avere or essere plus the past participle. Avere: avevo, avevi, aveva, avevamo, avevate, avevano. Essere: ero, eri, era, eravamo, eravate, erano. The lexical verb keeps the auxiliary it uses in other compound tenses. With essere, agree the participle: erano partiti / erano partite."
+      },
+      {
+        "title": "A relative past",
+        "body": "The trapassato is past relative to a past reference point, not simply a very old event. In Quando siamo arrivati, il film era cominciato, the film started before our arrival. The later event may use passato prossimo, imperfetto or another narrative tense. Adverbs such as già and non ancora can clarify the relationship."
+      },
+      {
+        "title": "Contrast",
+        "body": "Ho mangiato describes a completed past event. Avevo mangiato says that eating was already completed before a past moment. Mangiavo describes background or a habit. Choose from the relationship between events, rather than mechanically translating every English past verb."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Quando siamo arrivati, Maria ___ già partita.",
+      "choices": [
+        "ha",
+        "era",
+        "è"
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Join the events: first I finish the report; later Luca calls me. Set both in the past.",
+        "answer": "Quando Luca mi ha chiamato, avevo già finito il rapporto. Finishing precedes the call."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-partitives",
+    "title": "Partitives: an unspecified amount",
+    "body": "Del, dello, della, dei, degli and delle can mean some or any. These same forms can also mean of the: sentence context determines the reading. Un po’ di is another way to express an unspecified quantity.",
+    "examples": [
+      {
+        "it": "Compro delle mele e del riso.",
+        "en": "I am buying some apples and some rice."
+      },
+      {
+        "it": "Il colore delle mele è rosso.",
+        "en": "The colour of the apples is red."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2",
+    "objective": "Express an unspecified quantity and distinguish it from possession.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Forms",
+        "body": "Combine di with the definite article: del pane, dello zucchero, dell’olio, della pasta; dei libri, degli amici, delle mele. Singular forms commonly accompany uncountable quantities. Plural forms can introduce an unspecified number, roughly some or any. Agreement follows the noun, not the speaker."
+      },
+      {
+        "title": "Meaning",
+        "body": "The same forms can instead be ordinary contracted prepositions. Ho del pane means I have some bread; il prezzo del pane means the price of the bread. Replacing a singular partitive with un po’ di or a plural with alcuni/alcune can help test the reading. The sentence, not the isolated spelling, establishes the meaning."
+      },
+      {
+        "title": "Alternatives and limits",
+        "body": "You can often omit an indefinite quantity word: compro pane, compro libri. Qualche always takes a singular noun: qualche libro. In negative sentences, non ho pane is a natural way to express that there is none. Do not assume every del or della is a partitive article."
+      }
+    ],
+    "quiz": {
+      "question": "Which del means “some”?",
+      "choices": [
+        "Il prezzo del vino.",
+        "Il tappo del vino.",
+        "Vorrei del vino."
+      ],
+      "answer": 2
+    },
+    "practice": [
+      {
+        "prompt": "Rewrite “Ho dei libri” with alcuni, then with qualche.",
+        "answer": "Ho alcuni libri. Ho qualche libro. Alcuni is plural; qualche requires the singular."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "references": [
+      {
+        "title": "Treccani · Articolo partitivo",
+        "url": "https://www.treccani.it/enciclopedia/articolo-partitivo_(La-grammatica-italiana)/"
+      }
+    ]
+  },
+  {
+    "id": "rule-combined",
+    "title": "Combined object pronouns",
+    "body": "When two unstressed pronouns combine, mi, ti, ci, vi and si become me, te, ce, ve and se before lo, la, li, le or ne. Gli and le combine as glielo, gliela, glieli, gliele or gliene. The indirect object comes before the direct object.",
+    "examples": [
+      {
+        "it": "Do il quaderno a Lucia. Glielo do.",
+        "en": "I give the notebook to Lucia. I give it to her."
+      },
+      {
+        "it": "Mi mandi le foto? Me le mandi?",
+        "en": "Will you send me the photos? Will you send them to me?"
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "B1",
+    "objective": "Combine a recipient pronoun and a direct-object or quantity pronoun.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Build the combination",
+        "body": "Before lo, la, li, le or ne, mi → me, ti → te, ci → ce, vi → ve, si → se. Keep these as two words: me lo, te la, ce li, ve ne. Gli and le produce the joined forms glielo, gliela, glieli, gliele, gliene. The first element identifies the recipient; the second identifies the thing or quantity."
+      },
+      {
+        "title": "Place the combination",
+        "body": "Before a finite verb: me lo dai, gliela mando. After an infinitive, attach the complete group and drop the final -e: darlo becomes darmelo; mandare becomes mandargliela. With a modal you can say me lo puoi dare or puoi darmelo. Positive informal commands attach the group: mandamelo."
+      },
+      {
+        "title": "Agreement and interpretation",
+        "body": "The direct-object component still agrees with the thing replaced: la lettera → gliela; i documenti → glieli. With a preceding direct-object pronoun and avere, the past participle agrees: gliel’ho mandata (la lettera). Glielo can refer to him, her or plural recipients; context supplies the recipient."
+      }
+    ],
+    "quiz": {
+      "question": "Replace “la foto a Luca” in Mando la foto a Luca.",
+      "choices": [
+        "Gli lo mando.",
+        "Gliela mando.",
+        "Me la mando."
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Replace both objects: Dai i documenti a me?",
+        "answer": "Me li dai? Me refers to the recipient, li to the masculine plural documents."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "references": [
+      {
+        "title": "Loescher · I pronomi combinati",
+        "url": "https://www.loescher.it/download/innovando/itastra/Scheda15_IPronomiCombinati.pdf"
+      }
+    ]
+  },
+  {
+    "id": "rule-hypothetical",
+    "title": "Hypothetical sentences",
+    "body": "For an unlikely or imaginary present situation, use se + imperfect subjunctive, then present conditional. For an unreal past, use se + past perfect subjunctive, then past conditional. Se can introduce other kinds of clauses too; check the verb forms.",
+    "examples": [
+      {
+        "it": "Se avessi più tempo, leggerei di più.",
+        "en": "If I had more time, I would read more."
+      },
+      {
+        "it": "Se avessimo prenotato, avremmo trovato posto.",
+        "en": "If we had booked, we would have found a place."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "B1",
+    "objective": "Distinguish an open condition from an imagined present or unreal past.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Open conditions",
+        "body": "For conditions treated as open or real, the indicative is usual: se piove, resto a casa; se avrò tempo, verrò. The result clause can also contain an imperative. The conjunction se introduces the condition, called the protasis; the other clause gives the consequence."
+      },
+      {
+        "title": "Imagined or unreal situations",
+        "body": "Use se + imperfect subjunctive with a present conditional result: se avessi tempo, studierei. For an unreal past, use se + trapassato subjunctive and past conditional: se fossi partito prima, sarei arrivato in tempo. A mixed conditional can connect a past condition to a present consequence when the intended time relationship warrants it."
+      },
+      {
+        "title": "Avoid the trap",
+        "body": "In a standard hypothetical condition, do not replace the subjunctive after se with a conditional: se avessi, not se avrei. This is not a ban on every conditional after the word se: indirect questions are a different construction. First identify whether se means if in a condition or whether in a question."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Se avessi tempo, ___ con voi.",
+      "choices": [
+        "verrei",
+        "vengo ieri",
+        "venissi"
+      ],
+      "answer": 0
+    },
+    "practice": [
+      {
+        "prompt": "Express this unreal past: we leave earlier, so we do not miss the train.",
+        "answer": "Se fossimo partiti prima, non avremmo perso il treno. The condition and the missed opportunity are both in the past."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "references": [
+      {
+        "title": "Treccani · Periodo ipotetico",
+        "url": "https://www.treccani.it/enciclopedia/periodo-ipotetico_(La-grammatica-italiana)/"
+      }
+    ]
+  },
+  {
+    "id": "rule-purpose",
+    "title": "Purpose with affinché",
+    "body": "Affinché introduces a purpose clause with the subjunctive. When the subject is the same in both clauses, per + infinitive is often simpler. Perché can also express purpose in the right context, as well as cause.",
+    "examples": [
+      {
+        "it": "Ripeto la frase affinché tutti possano capire.",
+        "en": "I repeat the sentence so that everyone can understand."
+      },
+      {
+        "it": "Sono venuto per parlare con te.",
+        "en": "I came to speak with you."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "B1",
+    "objective": "Distinguish an intended result from the cause of an event.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Two constructions",
+        "body": "With a shared subject, per + infinitive often expresses purpose economically: studio per imparare. Affinché introduces an explicit finite purpose clause, normally with a subjunctive: parlo piano affinché tutti capiscano. Perché can also introduce a purpose clause in the appropriate context."
+      },
+      {
+        "title": "Tense relationship",
+        "body": "The choice within the subjunctive follows the time relationship and the main clause: ti scrivo affinché tu sappia; ti ho scritto affinché tu sapessi. Purpose describes an intended or desired outcome, not a result already guaranteed to have happened. Changing the subject often makes the finite construction useful."
+      },
+      {
+        "title": "Contrast with cause",
+        "body": "Compare studio perché voglio imparare (a reason, with indicative) and lo spiego perché tu capisca (a purpose, with subjunctive). Do not select the mood from the conjunction alone. Ask whether the clause answers “why did it happen?” or “with what intended result?”."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Parlo piano affinché tu ___.",
+      "choices": [
+        "capisci",
+        "capire",
+        "capisca"
+      ],
+      "answer": 2
+    },
+    "practice": [
+      {
+        "prompt": "Join with a purpose clause: Ti mando il documento. Tu puoi controllarlo.",
+        "answer": "Ti mando il documento affinché tu possa controllarlo. The subject changes from io to tu."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-concession",
+    "title": "Concession with nonostante",
+    "body": "Nonostante expresses a contrast with an obstacle or expectation: despite or although. Before a full clause, it normally takes the subjunctive. It can also introduce a noun phrase without a verb.",
+    "examples": [
+      {
+        "it": "Sebbene piova, usciamo.",
+        "en": "Although it is raining, we are going out."
+      },
+      {
+        "it": "Nonostante la pioggia, siamo usciti.",
+        "en": "Despite the rain, we went out."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "B1",
+    "objective": "Express that an obstacle did not prevent an event.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Finite and nominal forms",
+        "body": "Benché, sebbene and nonostante (che) can introduce concessive clauses, normally using the subjunctive: benché sia stanco, continua. Nonostante can also precede a noun: nonostante la pioggia. This noun-phrase construction has no finite verb and therefore no subjunctive to choose."
+      },
+      {
+        "title": "Time and contrast",
+        "body": "Use present or past subjunctive according to the relation with a present frame, and imperfect or trapassato subjunctive in appropriate past frames: nonostante fosse stanco, ha lavorato. Anche se commonly allows the indicative for an accepted fact: anche se è stanco, lavora. These constructions are related, but their mood patterns are not identical."
+      },
+      {
+        "title": "Avoid the trap",
+        "body": "A concession acknowledges a counterexpectation. A cause explains the event: because I was tired differs from although I was tired. Do not automatically replace ogni anche se with a subjunctive or attach a finite clause directly to nonostante without checking its construction."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Benché ___ stanco, continua a studiare.",
+      "choices": [
+        "è",
+        "sia",
+        "essere"
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Rewrite “Nonostante piovesse, siamo usciti” with a noun phrase.",
+        "answer": "Nonostante la pioggia, siamo usciti. The concession is retained without a finite subordinate verb."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet."
+  },
+  {
+    "id": "rule-relative",
+    "title": "Cui and related words: Italian relative pronouns",
+    "body": "Relative words connect a description to a person, thing or idea. Use che for a subject or direct object, preposition + cui for an indirect relationship, and article + cui for possession. Cui never changes for gender or number.",
+    "examples": [
+      {
+        "it": "La studentessa che parla è francese.",
+        "en": "The student who is speaking is French."
+      },
+      {
+        "it": "Questo è il libro che cercavo.",
+        "en": "This is the book I was looking for."
+      },
+      {
+        "it": "È il libro di cui ti ho parlato.",
+        "en": "It is the book I told you about."
+      },
+      {
+        "it": "La persona a cui scrivo abita a Roma.",
+        "en": "The person I am writing to lives in Rome."
+      },
+      {
+        "it": "Questi sono i colleghi con cui lavoro.",
+        "en": "These are the colleagues I work with."
+      },
+      {
+        "it": "La ricercatrice il cui articolo hai letto è qui.",
+        "en": "The researcher whose article you read is here."
+      },
+      {
+        "it": "Il professore le cui lezioni seguo è italiano.",
+        "en": "The professor whose classes I attend is Italian."
+      },
+      {
+        "it": "La collega con la quale lavoro è gentile.",
+        "en": "The colleague with whom I work is kind."
+      },
+      {
+        "it": "Chi arriva prima prepara il caffè.",
+        "en": "Whoever arrives first makes the coffee."
+      },
+      {
+        "it": "Non ho capito quello che hai detto.",
+        "en": "I did not understand what you said."
+      },
+      {
+        "it": "Questa è la città dove sono nato.",
+        "en": "This is the city where I was born."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "A2–B1",
+    "objective": "Choose che, preposition + cui, possessive cui, il quale, chi, ciò che and dove to connect ideas clearly.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "1. Che: who, which or that",
+        "body": "Che refers back to a noun (the antecedent) and is either the subject or direct object of the new clause. La donna che parla = the woman who is speaking (subject). La donna che conosco = the woman whom I know (object). Che is unchanged for gender and number. Unlike English, Italian does not normally omit it: il libro che leggo, not il libro leggo."
+      },
+      {
+        "title": "2. Preposition + cui: choose the relationship first",
+        "body": "Rebuild the short sentence to find the preposition: parlo di questo libro → il libro di cui parlo; scrivo a questa persona → la persona a cui scrivo; lavoro con questi colleghi → i colleghi con cui lavoro. Other useful combinations: da cui (from whom/which), in cui (in which), su cui (on which), per cui (for whom/which), tra cui (among whom/which). The preposition goes before cui, never at the end. Do not contract it with cui: di cui, not del cui for “about which”. A can sometimes be omitted in an indirect-object relative (la persona cui scrivo), especially in formal writing; a cui is a clear everyday choice."
+      },
+      {
+        "title": "3. Il cui / la cui / i cui / le cui: whose",
+        "body": "Put the definite article + cui immediately before the possessed noun. The article agrees with that noun, not the owner: la donna il cui figlio studia qui; l’uomo la cui figlia studia qui; gli autori i cui libri leggo; il collega le cui idee apprezzo. Do not add suo or repeat the noun’s article: la cui figlia, not la cui sua figlia or la cui la figlia. A preceding preposition can contract with this article: la collega con il cui fratello lavoro; l’autore del cui libro parliamo."
+      },
+      {
+        "title": "4. Il quale and its forms",
+        "body": "Il quale, la quale, i quali and le quali agree with the antecedent. After a preposition they can replace cui, often in formal prose: la collega con cui lavoro = la collega con la quale lavoro; i progetti di cui parlo = i progetti dei quali parlo. The article contracts where needed: al quale, della quale, nei quali, sulle quali. As a subject they can also replace che, especially in formal explanatory clauses: Marta, la quale vive a Roma, arriva domani. For an ordinary direct-object relative, use che: il libro che leggo."
+      },
+      {
+        "title": "5. Chi and ciò che: no noun needed",
+        "body": "Chi means “the person who / whoever” and normally takes a singular verb: Chi studia impara (Whoever studies learns). It can follow a preposition: Parlo con chi organizza il corso. It does not normally attach to a named antecedent: la persona che parla, not la persona chi parla. For a thing or an idea with no named noun, use ciò che or quello che: Non capisco ciò che dici (I do not understand what you are saying). Ciò che is relatively formal; quello che is common in conversation. Chi? also asks “who?” in a question; che cosa? / cosa? asks “what?”."
+      },
+      {
+        "title": "6. Dove, in cui and per cui",
+        "body": "For a place, dove often replaces in cui: la città dove abito = la città in cui abito. For time use in cui or che as appropriate: il giorno in cui ci siamo incontrati. Per cui can express a reason (il motivo per cui studio) or connect a consequence in everyday speech (Piove, per cui resto a casa = It is raining, so I am staying home). Do not give every cui the same English translation: the preposition and the sentence determine its meaning."
+      },
+      {
+        "title": "7. A quick choice guide",
+        "body": "Is there a named antecedent? If not, consider chi for people or ciò che/quello che for things. With an antecedent, ask what role it has inside the relative clause: subject/direct object → che; a relationship introduced by a preposition → preposition + cui; possession before a noun → article + cui. For a place, dove may work too. Always choose the preposition from Italian usage: avere bisogno di → di cui ho bisogno."
+      }
+    ],
+    "quiz": {
+      "question": "Complete: Conosco la scrittrice ___ libri mi hai parlato.",
+      "choices": [
+        "i cui",
+        "dei cui",
+        "di cui"
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Join: Ho un’amica. Lavoro con lei.",
+        "answer": "Ho un’amica con cui lavoro. Lavorare con requires con before cui."
+      },
+      {
+        "prompt": "Complete: La ricerca ___ ho bisogno è online.",
+        "answer": "La ricerca di cui ho bisogno è online. Avere bisogno di supplies di."
+      },
+      {
+        "prompt": "Join: Conosco una ricercatrice. I suoi articoli sono interessanti.",
+        "answer": "Conosco una ricercatrice i cui articoli sono interessanti. I agrees with articoli, not ricercatrice."
+      },
+      {
+        "prompt": "Replace cui: Le persone con cui studio sono simpatiche.",
+        "answer": "Le persone con le quali studio sono simpatiche. Le quali agrees with persone."
+      },
+      {
+        "prompt": "Choose che or chi: ___ legge spesso impara nuove parole.",
+        "answer": "Chi legge spesso impara nuove parole. There is no preceding noun; chi means whoever."
+      },
+      {
+        "prompt": "Correct: Il libro che ti ho parlato è interessante.",
+        "answer": "Il libro di cui ti ho parlato è interessante. Parlare di needs di cui; che cannot carry that preposition."
+      },
+      {
+        "prompt": "Translate: I understand what you mean.",
+        "answer": "Capisco quello che vuoi dire. Capisco ciò che vuoi dire is also correct."
+      },
+      {
+        "prompt": "Explain the quiz answer: Why dei cui libri?",
+        "answer": "Parlare di requires di, and “whose books” is i cui libri. Di + i = dei: Conosco la scrittrice dei cui libri mi hai parlato (I know the writer whose books you told me about). Compare la scrittrice di cui parli: there the writer herself is the topic."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "alwaysAvailable": true
+  },
+  {
+    "id": "rule-passive",
+    "title": "The passive voice",
+    "body": "The passive presents the subject as receiving an action. Use essere + past participle, agreeing the participle with the subject. A compound passive may contain two participles: è stato finanziato. A form of essere plus participle can also be an ordinary active compound tense or a description, so context is essential.",
+    "examples": [
+      {
+        "it": "La lettera è stata scritta da Anna.",
+        "en": "The letter was written by Anna."
+      },
+      {
+        "it": "I documenti vengono controllati ogni mattina.",
+        "en": "The documents are checked every morning."
+      }
+    ],
+    "source": {
+      "file": "Italiano · authored grammar supplement"
+    },
+    "level": "B1",
+    "objective": "Make the receiver of an action the grammatical subject.",
+    "kind": "supplement",
+    "sections": [
+      {
+        "title": "Formation and transformation",
+        "body": "A transitive active clause has an object that can become the passive subject. Change l’università finanzia il progetto into il progetto è finanziato dall’università. Use essere in the required tense plus the past participle. The participle agrees with the new subject: la ricerca è finanziata; i progetti sono finanziati."
+      },
+      {
+        "title": "Compound tenses and the agent",
+        "body": "A compound passive contains the compound form of essere: il progetto è stato finanziato. Both participles agree where applicable: le ricerche sono state finanziate. The agent can be introduced with da plus an article, but is often omitted if unknown or unimportant. Some simple-tense passives use venire; andare can express a requirement: il modulo va firmato."
+      },
+      {
+        "title": "Do not confuse constructions",
+        "body": "È arrivato is an active compound tense of arrivare, not a passive. È chiuso can describe a state or a passive event, depending on context. Identify an action and a possible agent before classifying a sentence. Ordinary intransitive verbs cannot simply be made passive."
+      }
+    ],
+    "quiz": {
+      "question": "Transform: Anna ha scritto la lettera.",
+      "choices": [
+        "La lettera ha scritto Anna.",
+        "La lettera è stata scritta da Anna.",
+        "La lettera è stato scritto da Anna."
+      ],
+      "answer": 1
+    },
+    "practice": [
+      {
+        "prompt": "Make “Il comune ha costruito le case” passive.",
+        "answer": "Le case sono state costruite dal comune. Case is feminine plural, so both state and costruite agree."
+      }
+    ],
+    "originNote": "New explanatory lesson expanding the grammar topic; not an excerpt or a lesson from the booklet.",
+    "references": [
+      {
+        "title": "Treccani · Verbi ausiliari",
+        "url": "https://www.treccani.it/enciclopedia/verbi-ausiliari_(Enciclopedia-dell%27Italiano)/"
+      }
+    ]
+  }
+]

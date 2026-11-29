@@ -1,0 +1,23 @@
+/* Sourced research shortlist, independent of personal application files. */
+(function(root){
+  const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const link = (url,label) => /^https:\/\//.test(url || '') ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : '';
+  let school='', query='';
+  root.viewResearchFit = function(apps){
+    const data=root.PHD_RESEARCH;
+    if(!data) return {html:'<p>The research library could not load. Reconnect and refresh the page.</p>'};
+    const active=new Set(apps.filter(a=>!['deferred','rejected','withdrawn'].includes(a.status)).map(a=>a.id));
+    const programmes=data.programmes.filter(a=>active.has(a.id));
+    if(school && !active.has(school)) school='';
+    const intro=`<section class="hero"><div class="eyebrow">Research direction · UBI and the welfare state</div><h2>Find your intellectual fit</h2><p>Explore labour, public and political economics. Each researcher has selected papers to help you judge the match and prepare a specific statement of purpose.</p></section>
+    <div class="rf-tools"><label>Programme<select class="inp" id="rf-school"><option value="">All active programmes</option>${programmes.map(a=>`<option value="${esc(a.id)}" ${a.id===school?'selected':''}>${esc(a.school)}</option>`).join('')}</select></label><label>Search researchers, fields and papers<input class="inp" type="search" id="rf-query" placeholder="Try redistribution, labour or cash transfers" value="${esc(query)}"></label></div>
+    <p class="rf-policy">${esc(data.abstractPolicy)} Research shortlist checked ${esc(data.checkedAt)}. Some foundational papers are older; this is a targeted reading list, not an exhaustive survey.</p><div id="rf-results" aria-live="polite"></div>`;
+    const results=()=>{
+      const q=query.toLocaleLowerCase();
+      const selected=programmes.filter(a=>!school||a.id===school).map(a=>({a,people:data.people.filter(p=>p.school===a.id && (!q||JSON.stringify(p).toLocaleLowerCase().includes(q)||a.school.toLocaleLowerCase().includes(q)))})).filter(g=>g.people.length);
+      if(!selected.length) return '<p class="rf-count">No matches. Try a broader term.</p>';
+      return `<p class="rf-count">${selected.length} programmes · ${selected.reduce((n,g)=>n+g.people.length,0)} researchers</p>`+selected.map(({a,people})=>`<section class="rf-school"><header><div><span class="eyebrow">${esc(a.program)}</span><h2>${esc(a.school)}</h2></div><button class="btn" data-openapp="${esc(a.id)}">Application details</button></header><details class="rf-audit"><summary>Programme identity, deadline and official sources</summary><p><b>${esc(a.deadline||'Supervisor-led / no fixed date')}</b> · ${a.confirmed?'Recorded as confirmed':'Provisional — verify before planning submission'}. Source check: ${esc(a.checkedAt)}.</p><p>${esc(a.note)}</p><ul>${a.sources.filter(u=>u.startsWith('https://')).map((u,i)=>`<li>${link(u,'Official source '+(i+1))}</li>`).join('')}</ul><p>Deadline above is the sourced reference; your editable application and preparation plan may contain subsequent changes.</p></details><div class="rf-grid">${people.map(p=>`<article class="rf-person"><div class="rf-tags">${p.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div><h3>${esc(p.name)}</h3><p class="rf-affiliation">${esc(p.affiliation)}</p>${link(p.url,'Researcher website')}<p>${esc(p.fit)}</p>${p.caution?`<p class="rf-caution">${esc(p.caution)}</p>`:''}<div class="rf-papers">${p.papers.map(paper=>`<details><summary>${esc(paper.title)} <span>(${esc(paper.year)})</span></summary><p class="rf-meta">${esc(paper.authors)}<br>${esc(paper.venue)}</p>${paper.originalAbstract ? `<p><b>Original abstract · verbatim</b></p><p>${esc(paper.originalAbstract)}</p><p class="rf-meta">${link(paper.licenseUrl,'Reuse licence')} · Text supplied by the publisher via Crossref; markup removed, wording unchanged.</p>` : '<p class="rf-meta">Read the original abstract at its source using the link below.</p>'}${link(paper.abstractUrl || paper.url,'Read original abstract / paper')}${paper.verificationSource ? `<p class="rf-meta">${link(paper.verificationSource,'Bibliographic record')} · Checked ${esc(paper.verifiedAt)}</p>` : ''}</details>`).join('')}</div></article>`).join('')}</div></section>`).join('') || '<p>No matches. Try a broader term.</p>';
+    };
+    return {html:intro,wire(el){const output=el.querySelector('#rf-results'); const update=()=>{output.innerHTML=results();};update();el.querySelector('#rf-school').addEventListener('change',e=>{school=e.target.value;update();});el.querySelector('#rf-query').addEventListener('input',e=>{query=e.target.value;update();});}};
+  };
+})(globalThis);

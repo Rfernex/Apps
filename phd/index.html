@@ -1,47 +1,2451 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<title>Admissions</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Admissions">
-<style>
-  :root { color-scheme: light dark; --ink:#1c1a17; --soft:#6a6259; --line:#c9c2b4; --paper:#f2f0ea; }
-  @media (prefers-color-scheme: dark) { :root { --ink:#f2f0ea; --soft:#a49b8e; --line:#4a453c; --paper:#1c1a17; } }
-  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:30rem; margin:0 auto; padding:calc(14vh + env(safe-area-inset-top)) 16px 40px; }
-  img { display:block; width:56px; height:56px; margin-bottom:18px; }
-  h1 { font-size:24px; margin:0 0 6px; letter-spacing:-.01em; }
-  p { margin:0 0 14px; color:var(--soft); }
-  form { display:grid; gap:8px; margin:22px 0 12px; }
-  form[hidden], button[hidden] { display:none; }
-  label { font-weight:600; color:var(--ink); }
-  input { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:0; background:transparent; color:var(--ink); }
-  button { font:inherit; font-weight:600; padding:9px 14px; border:1px solid var(--ink); border-radius:0; background:var(--ink); color:var(--paper); cursor:pointer; justify-self:start; }
-  #gate-status { color:var(--ink); min-height:1.5em; }
-  .small { font-size:13px; border-top:1px solid var(--line); padding-top:12px; margin-top:22px; }
-</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admissions</title>
+  <meta name="description" content="Every PhD application, its documents and its letters, in one place.">
+  <link rel="manifest" href="manifest.webmanifest?v=centered-dossier-9">
+  <link rel="apple-touch-icon" href="icon-180.png?v=centered-dossier-9">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=centered-dossier-9">
+  <meta name="theme-color" content="#101113">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Admissions">
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: #f4efe4; }
+    img { max-width: 100%; }
+    [hidden] { display: none !important; }
+  </style>
+  <script>
+  (function () {
+    /* Mac <-> phone sync, piggybacking on the private GitHub repo these pages
+       already live in. Off by default: nothing changes until a personal
+       access token is entered once per device (tap the sync line to set it
+       up). docs/collections mirror exactly what the artifact's own db
+       capability hands the page, so the app itself needed no changes. */
+    const GH_REPO   = 'Rfernex/Apps-private';
+    const DATA_PATH = 'sync/phd.json';
+    const APP_ID    = 'phd';
+    const LS_KEY    = 'admissions.v1';
+    const TOKEN_KEY = 'ghSyncToken.v1';
+    const FORCE_KEY = 'ghSyncForceLocal.v1';
+    const POLL_MS   = 45000;
+
+    const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
+    const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+
+    let sha = null, docs = {}, pending = new Set(), pushTimer = null;
+    const docListeners = {}, colListeners = {};
+
+    const status = (msg, bad) => { try { window.setSync && window.setSync(msg, bad); } catch (e) {} };
+
+    function api(path, opts) {
+      opts = opts || {};
+      const headers = Object.assign(
+        { Authorization: 'token ' + getToken(), Accept: 'application/vnd.github+json' },
+        opts.headers || {});
+      return fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + path,
+        Object.assign({ cache: 'no-store' }, opts, { headers }));
+    }
+    const b64encode = (s) => btoa(unescape(encodeURIComponent(s)));
+    const b64decode = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+
+    async function ghGet() {
+      const r = await api(DATA_PATH);
+      if (r.status === 404) return { sha: null, blob: null };
+      if (r.status === 401 || r.status === 403) throw { auth: true };
+      if (!r.ok) throw new Error('GitHub read failed: ' + r.status);
+      const j = await r.json();
+      return { sha: j.sha, blob: JSON.parse(b64decode(j.content)) };
+    }
+    async function ghPut(blob, prevSha) {
+      const body = { message: 'sync: ' + new Date().toISOString(), content: b64encode(JSON.stringify(blob)) };
+      if (prevSha) body.sha = prevSha;
+      const r = await api(DATA_PATH, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 401 || r.status === 403) throw { auth: true };
+      if (r.status === 409 || r.status === 422) throw { conflict: true };
+      if (!r.ok) throw new Error('GitHub write failed: ' + r.status);
+      return (await r.json()).content.sha;
+    }
+
+    function notifyDoc(path) {
+      const val = docs[path];
+      (docListeners[path] || []).forEach((l) => l.cb({ exists: val !== undefined, data: () => val }));
+    }
+    function notifyCollection(prefix) {
+      const rows = Object.keys(docs).filter((k) => k.indexOf(prefix + '/') === 0)
+        .map((k) => ({ id: k.slice(prefix.length + 1), data: () => docs[k] }));
+      (colListeners[prefix] || []).forEach((l) => l.cb({ docs: rows }));
+    }
+    function notifyAll() {
+      Object.keys(docListeners).forEach(notifyDoc);
+      Object.keys(colListeners).forEach(notifyCollection);
+    }
+    function notifyForPath(path) {
+      notifyDoc(path);
+      Object.keys(colListeners).forEach((prefix) => { if (path.indexOf(prefix + '/') === 0) notifyCollection(prefix); });
+    }
+
+    function schedulePush() {
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(push, 2500);
+    }
+    async function push() {
+      pushTimer = null;
+      if (!pending.size) return;
+      const mine = new Set(pending); pending = new Set();
+      try {
+        sha = await ghPut({ app: APP_ID, updatedAt: new Date().toISOString(), docs }, sha);
+        status('Synced');
+      } catch (e) {
+        if (e && e.conflict) {
+          // the other device pushed since our last known version — take its
+          // copy, then lay just what we changed back on top and try again
+          try {
+            const remote = await ghGet();
+            const merged = Object.assign({}, (remote.blob && remote.blob.docs) || {});
+            mine.forEach((p) => { merged[p] = docs[p]; });
+            docs = merged; sha = remote.sha;
+            sha = await ghPut({ app: APP_ID, updatedAt: new Date().toISOString(), docs }, sha);
+            notifyAll();
+            status('Synced');
+          } catch (e2) { mine.forEach((p) => pending.add(p)); status('Offline — saved locally', true); }
+        } else if (e && e.auth) {
+          status('Sync token rejected', true);
+        } else {
+          mine.forEach((p) => pending.add(p));
+          status('Offline — saved locally', true);
+        }
+      }
+    }
+
+    function put(path, data) {
+      // the ready-to-send week email lives in the artifact only — the Mac
+      // cron that reads it never looks at this file, so mirroring it here
+      // would just bloat every sync with a throwaway 50KB blob
+      if (path.indexOf('plans/') === 0) return Promise.resolve();
+      docs[path] = data;
+      pending.add(path);
+      schedulePush();
+      notifyForPath(path);
+      return Promise.resolve();
+    }
+
+    async function pull() {
+      if (pending.size) return;   // don't clobber an edit still in flight
+      try {
+        const remote = await ghGet();
+        if (remote.blob && remote.sha !== sha) {
+          sha = remote.sha;
+          docs = (remote.blob && remote.blob.docs) || {};
+          notifyAll();
+        }
+        status('Synced');
+      } catch (e) {
+        status(e && e.auth ? 'Sync token rejected' : 'Sync interrupted', true);
+      }
+    }
+
+    function seedFromLocal() {
+      // nothing worth keeping on GitHub yet: carry across what is already on
+      // this device, so the first sync isn't a blank slate
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        const d = raw && JSON.parse(raw);
+        if (d) docs = seedMap(d);
+      } catch (e) {}
+    }
+    function seedMap(d) {
+      return {
+        'config/settings': d.settings || {},
+        'config/apps': { items: d.apps || [] },
+        'config/recommenders': { items: d.recommenders || [] },
+        'config/letters': { items: d.letters || [] },
+      };
+
+    }
+
+    let dbReady = null;
+    function init() {
+      if (dbReady) return dbReady;
+      dbReady = (async () => {
+        if (!getToken()) return null;
+        let forceLocal = false;
+        try { forceLocal = localStorage.getItem(FORCE_KEY) === '1'; localStorage.removeItem(FORCE_KEY); } catch (e) {}
+        try {
+          const remote = await ghGet();
+          if (remote.blob && !forceLocal) { docs = remote.blob.docs || {}; sha = remote.sha; }
+          else { seedFromLocal(); sha = await ghPut({ app: APP_ID, updatedAt: new Date().toISOString(), docs }, remote.sha); }
+          status('Synced');
+        } catch (e) {
+          status(e && e.auth ? 'Sync token rejected' : 'Sync interrupted', true);
+          seedFromLocal();
+        }
+        setInterval(pull, POLL_MS);
+        addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+        addEventListener('online', () => { pull(); push(); });
+        return {
+          doc: (path) => ({
+            set: (data) => put(path, data),
+            onSnapshot: (cb, errCb) => {
+              (docListeners[path] = docListeners[path] || []).push({ cb, errCb });
+              notifyDoc(path);
+            },
+          }),
+          collection: (prefix) => ({
+            onSnapshot: (cb, errCb) => {
+              (colListeners[prefix] = colListeners[prefix] || []).push({ cb, errCb });
+              notifyCollection(prefix);
+            },
+          }),
+        };
+      })();
+      return dbReady;
+    }
+
+    const save = async ({ filename, data }) => {
+      const blob = data instanceof Blob ? data
+        : new Blob([data], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename || 'download';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 8000);
+    };
+    /* Files attached to a document stay in this device's own IndexedDB. The repo is
+       served publicly by Pages, so nothing personal beyond the app data goes into it. */
+    const assets = (() => {
+      const NAME = 'attachments-' + APP_ID, urls = {};
+      const OK = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'];
+      const fail = (code) => { const e = new Error(code); e.code = code; return e; };
+      const open = () => new Promise((res, rej) => {
+        const r = indexedDB.open(NAME, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('f');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const run = async (mode, fn) => {
+        const d = await open();
+        return new Promise((res, rej) => {
+          const t = d.transaction('f', mode), st = t.objectStore('f'), rq = fn(st);
+          t.oncomplete = () => { d.close(); res(rq && rq.result); };
+          t.onerror = t.onabort = () => { d.close(); rej(t.error || fail('quota_or_state')); };
+        });
+      };
+      const ready = (async () => {
+        try {
+          const d = await open();
+          await new Promise((res) => {
+            const rq = d.transaction('f').objectStore('f').openCursor();
+            rq.onsuccess = () => { const c = rq.result; if (!c) return res(); urls[c.key] = URL.createObjectURL(c.value); c.continue(); };
+            rq.onerror = () => res();
+          });
+          d.close();
+        } catch (e) {}
+      })();
+      return {
+        ready,
+        urlFor: (id) => urls[id] || '',
+        upload: async (blob, opts) => {
+          const type = (opts && opts.type) || blob.type;
+          if (!OK.includes(type)) throw fail('unsupported_type');
+          if (blob.size > 20 * 1048576) throw fail('too_large');
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+          const stored = blob.type === type ? blob : new Blob([blob], { type });
+          try { await run('readwrite', (st) => st.put(stored, id)); } catch (e) { throw fail('quota_or_state'); }
+          urls[id] = URL.createObjectURL(stored);
+          return { id, url: urls[id], sizeBytes: stored.size, contentType: type };
+        },
+        delete: async (id) => {
+          if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; }
+          await run('readwrite', (st) => st.delete(id));
+        },
+      };
+    })();
+    window.claude = {
+      use: async (what) => (what === 'downloads' ? { save } : what === 'db' ? init()
+        : what === 'assets' ? (await assets.ready, assets) : null),
+    };
+    window.__ghSync = {
+      lsKey: LS_KEY,
+      repo: GH_REPO,
+      hasToken: () => !!getToken(),
+      probe: async (t) => {
+        try {
+          const r = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + DATA_PATH,
+            { headers: { Authorization: 'token ' + t, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+          if (r.status === 401 || r.status === 403) return { ok: false, error: 'that token was not accepted' };
+          if (r.status === 404) return { ok: true, remoteHasData: false };
+          if (!r.ok) return { ok: false, error: 'GitHub returned ' + r.status };
+          const j = await r.json();
+          const blob = JSON.parse(b64decode(j.content));
+          return { ok: true, remoteHasData: !!(blob && blob.docs && Object.keys(blob.docs).length) };
+        } catch (e) { return { ok: false, error: 'could not reach GitHub' }; }
+      },
+      activate: (t, forceLocal) => {
+        setToken(t);
+        try { forceLocal ? localStorage.setItem(FORCE_KEY, '1') : localStorage.removeItem(FORCE_KEY); } catch (e) {}
+        location.reload();
+      },
+      clearToken: () => { setToken(''); location.reload(); },
+    };
+  })();
+  </script>
+  <script>
+  (function () {
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    function openModal() {
+      const has = window.__ghSync && window.__ghSync.hasToken();
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4)';
+      const panel = document.createElement('div');
+      panel.style.cssText = 'background:var(--surface,#fff);color:var(--ink,#111);max-width:440px;width:100%;'
+        + 'border-radius:14px 14px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));'
+        + "font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 -6px 24px rgba(0,0,0,.25)";
+      wrap.appendChild(panel);
+      document.body.appendChild(wrap);
+      const close = () => wrap.remove();
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+
+      const head = () => `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <b style="font-size:16px">Sync Mac &harr; phone</b>
+        <button id="gs-x" style="border:0;background:none;font-size:22px;line-height:1;color:var(--ink-3,#888);cursor:pointer">&times;</button>
+      </div>`;
+
+      function renderOff() {
+        panel.innerHTML = head() + `
+          <p style="margin:0 0 10px;color:var(--ink-2,#444)">Paste a GitHub personal access token, scoped to just this one repository, and this device starts syncing with your others through it.</p>
+          <ol style="margin:0 0 14px;padding-left:18px;color:var(--ink-2,#444)">
+            <li>github.com &rarr; Settings &rarr; Developer settings &rarr; Fine-grained tokens &rarr; Generate new token</li>
+            <li>Repository access: only <b>${esc(window.__ghSync.repo)}</b></li>
+            <li>Permissions &rarr; Contents: <b>Read and write</b></li>
+            <li>Generate, copy the token, paste it below</li>
+          </ol>
+          <input id="gs-tok" type="password" placeholder="github_pat_&hellip;" autocapitalize="off" autocorrect="off" spellcheck="false"
+            style="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line-strong,#ccc);border-radius:8px;font:13px ui-monospace,monospace;margin-bottom:6px">
+          <p id="gs-err" style="margin:0 0 10px;color:var(--neg,#b00);font-size:12.5px"></p>
+          <button id="gs-on" style="width:100%;padding:11px;border:0;background:var(--accent,#333);color:var(--accent-ink,#fff);border-radius:8px;font:inherit;font-weight:600;cursor:pointer">Turn on sync</button>`;
+        panel.querySelector('#gs-x').addEventListener('click', close);
+        const tok = panel.querySelector('#gs-tok'), err = panel.querySelector('#gs-err'), on = panel.querySelector('#gs-on');
+        on.addEventListener('click', async () => {
+          const t = tok.value.trim();
+          if (!t) return;
+          err.textContent = '';
+          on.disabled = true; on.textContent = 'Checking…';
+          const r = await window.__ghSync.probe(t);
+          if (!r.ok) {
+            err.textContent = 'Could not turn on sync: ' + r.error + '.';
+            on.disabled = false; on.textContent = 'Turn on sync';
+            return;
+          }
+          let localHasData = false;
+          try { localHasData = !!localStorage.getItem(window.__ghSync.lsKey); } catch (e) {}
+          if (r.remoteHasData && localHasData) {
+            renderConflict(t);
+          } else {
+            window.__ghSync.activate(t, localHasData && !r.remoteHasData);
+          }
+        });
+      }
+
+      function renderConflict(t) {
+        panel.innerHTML = head() + `
+          <p style="margin:0 0 6px;color:var(--ink-2,#444)">This device already has its own data, and so does the sync file on GitHub — most likely from another device. Which should this device use from now on?</p>
+          <p style="margin:0 0 14px;color:var(--ink-3,#888);font-size:12.5px">Whichever you don't pick is not deleted anywhere else — this only decides what this one device shows and then syncs onward.</p>
+          <button id="gs-keepremote" style="width:100%;padding:11px;border:0;background:var(--accent,#333);color:var(--accent-ink,#fff);border-radius:8px;font:inherit;font-weight:600;cursor:pointer;margin-bottom:8px">Use what's on GitHub (from your other device)</button>
+          <button id="gs-keeplocal" style="width:100%;padding:11px;border:1px solid var(--line-strong,#ccc);background:none;color:var(--ink,#111);border-radius:8px;font:inherit;cursor:pointer">Use what's on this device instead</button>`;
+        panel.querySelector('#gs-x').addEventListener('click', close);
+        panel.querySelector('#gs-keepremote').addEventListener('click', () => window.__ghSync.activate(t, false));
+        panel.querySelector('#gs-keeplocal').addEventListener('click', () => window.__ghSync.activate(t, true));
+      }
+
+      function renderOn() {
+        panel.innerHTML = head() + `
+          <p style="margin:0 0 14px;color:var(--ink-2,#444)">This device syncs through the private GitHub repository these apps are hosted from. A change here reaches your other device within about a minute.</p>
+          <button id="gs-off" style="width:100%;padding:11px;border:1px solid var(--line-strong,#ccc);background:none;color:var(--neg,#b00);border-radius:8px;font:inherit;cursor:pointer">Turn off sync on this device</button>`;
+        panel.querySelector('#gs-x').addEventListener('click', close);
+        panel.querySelector('#gs-off').addEventListener('click', () => {
+          if (confirm("Turn off sync on this device? Nothing is deleted — this device just stops checking in, and keeps the data it has.")) {
+            window.__ghSync.clearToken();
+          }
+        });
+      }
+
+      has ? renderOn() : renderOff();
+    }
+
+    // The rail's own sync line is desktop-only — each app hides the whole
+    // rail under its phone breakpoint, taking the sync line with it. Wire
+    // that line when it's actually on screen, but also keep a small floating
+    // control around for whenever it isn't, so phones always have a way in.
+    function railSyncVisible() {
+      const el = document.querySelector('.rail .sync');
+      return !!(el && el.offsetParent !== null);
+    }
+
+    let fab = null, fabDot = null;
+    function setFabStatus(msg, bad) {
+      if (!fabDot) return;
+      fabDot.style.background = !window.__ghSync.hasToken() ? '#999'
+        : bad ? 'var(--neg,#b00)' : 'var(--pos,#2a7)';
+      fab.title = msg || '';
+    }
+    function ensureFab() {
+      const show = !railSyncVisible();
+      if (show && !fab) {
+        fab = document.createElement('button');
+        fab.id = 'gs-fab';
+        fab.setAttribute('aria-label', 'Sync between devices');
+        fab.style.cssText = 'position:fixed;top:calc(9px + env(safe-area-inset-top));right:9px;z-index:50;'
+          + 'display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;border:0;'
+          + 'background:var(--surface,#fff);color:var(--ink-2,#444);box-shadow:0 1px 5px rgba(0,0,0,.22);'
+          + "font:11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:600;cursor:pointer";
+        fabDot = document.createElement('i');
+        fabDot.style.cssText = 'width:7px;height:7px;border-radius:50%;background:#999;flex:none';
+        const txt = document.createElement('span');
+        txt.textContent = 'Sync';
+        fab.appendChild(fabDot); fab.appendChild(txt);
+        fab.addEventListener('click', openModal);
+        document.body.appendChild(fab);
+        setFabStatus();
+      } else if (!show && fab) {
+        fab.remove(); fab = null; fabDot = null;
+      }
+    }
+
+    function wire() {
+      if (!window.__ghSync) return;
+      const el = document.querySelector('.sync');
+      if (el) {
+        el.style.cursor = 'pointer';
+        el.title = 'Set up syncing between your devices';
+        el.addEventListener('click', openModal);
+      }
+      ensureFab();
+      addEventListener('resize', ensureFab);
+      // the app's own status line (and our fab) both track this same call
+      const origSetSync = window.setSync;
+      if (typeof origSetSync === 'function') {
+        window.setSync = (msg, bad) => { origSetSync(msg, bad); setFabStatus(msg, bad); };
+      }
+    }
+    if (document.readyState === 'loading') addEventListener('DOMContentLoaded', wire); else wire();
+  })();
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', () => {
+      // updateViaCache:'none' so the worker script itself is never served stale
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+      // a new worker taking over means the page it rendered is out of date
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        reloading = true;
+        location.reload();
+      });
+    });
+  }
+  </script>
 </head>
 <body>
-<main>
-  <img src="icon-192.png" alt="">
-  <h1>Admissions</h1>
-  <p>A private app. Its content is encrypted and opens only on its owner's devices.</p>
-  <form id="gate-form" hidden>
-    <label for="gate-key">Key or unlock link</label>
-    <input id="gate-key" type="password" autocomplete="off" spellcheck="false">
-    <button type="submit">Open</button>
-  </form>
-  <p id="gate-status" role="status"></p>
-  <button id="gate-retry" type="button" hidden>Try again</button>
-  <p class="small">The key stays in this browser and opens every private app on this site.</p>
-</main>
-<script src="../shared/private-gate.js?v=2" data-app="phd"></script>
+<style>
+:root{
+  /* A registrar's ledger: parchment and oxblood, gold used sparingly. */
+  --bg:#f4efe4;
+  --surface:#fffdf8;
+  --surface-2:#f8f3e8;
+  --surface-3:#efe6d3;
+  --line:#e3d9c2;
+  --line-strong:#c9b992;
+  --ink:#231f19;
+  --ink-2:#554e3d;
+  --ink-3:#847a61;
+  --accent:#6b2737;
+  --accent-hover:#551e2c;
+  --accent-ink:#fdf8f2;
+  --accent-soft:#f0e0df;
+  --gold:#a4863c;
+  --gold-soft:#f3ecd6;
+  --pos:#3f6b3a;
+  --pos-soft:#e6ede0;
+  --neg:#a4342a;
+  --neg-soft:#f5e2dd;
+  --warn:#96731c;
+  --warn-soft:#f3ecd5;
+  --shadow:0 1px 1px rgba(35,31,25,.05), 0 4px 14px -8px rgba(35,31,25,.2);
+  --shadow-lift:0 2px 6px rgba(35,31,25,.1), 0 20px 44px -20px rgba(35,31,25,.4);
+  --focus:#6b2737;
+  --r:6px;
+  --rail:#1b140f;
+  --rail-line:#332920;
+  --rail-hover:#241b14;
+  --rail-active:#2c2118;
+  --rail-ink:#f1ece0;
+  --rail-ink-2:#b2a687;
+  --sans:"Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif:"Playfair Display", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1712; --surface:#241f18; --surface-2:#2b251c; --surface-3:#352d21;
+    --line:#3c3325; --line-strong:#584a35;
+    --ink:#f1ece0; --ink-2:#c3baa3; --ink-3:#93896d;
+    --accent:#d18a99; --accent-hover:#dea1ad; --accent-ink:#241016; --accent-soft:#3a2126;
+    --gold:#cdae67; --gold-soft:#362c17;
+    --pos:#7cb374; --pos-soft:#1f2b1c;
+    --neg:#d9776a; --neg-soft:#3a1f1a;
+    --warn:#cfad59; --warn-soft:#352b14;
+    --shadow:0 1px 2px rgba(0,0,0,.45), 0 6px 18px -10px rgba(0,0,0,.7);
+    --shadow-lift:0 2px 6px rgba(0,0,0,.55), 0 20px 44px -20px rgba(0,0,0,.85);
+    --focus:#d18a99;
+    --rail:#141009; --rail-line:#2c2318; --rail-hover:#1c1610; --rail-active:#241c13;
+    --rail-ink:#f1ece0; --rail-ink-2:#a89b7c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1712; --surface:#241f18; --surface-2:#2b251c; --surface-3:#352d21;
+  --line:#3c3325; --line-strong:#584a35;
+  --ink:#f1ece0; --ink-2:#c3baa3; --ink-3:#93896d;
+  --accent:#d18a99; --accent-hover:#dea1ad; --accent-ink:#241016; --accent-soft:#3a2126;
+  --gold:#cdae67; --gold-soft:#362c17;
+  --pos:#7cb374; --pos-soft:#1f2b1c;
+  --neg:#d9776a; --neg-soft:#3a1f1a;
+  --warn:#cfad59; --warn-soft:#352b14;
+  --shadow:0 1px 2px rgba(0,0,0,.45), 0 6px 18px -10px rgba(0,0,0,.7);
+  --shadow-lift:0 2px 6px rgba(0,0,0,.55), 0 20px 44px -20px rgba(0,0,0,.85);
+  --focus:#d18a99;
+  --rail:#141009; --rail-line:#2c2318; --rail-hover:#1c1610; --rail-active:#241c13;
+  --rail-ink:#f1ece0; --rail-ink-2:#a89b7c;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.eyebrow{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600;letter-spacing:-.01em}
+.panel-hd h2,.sechead h2,.sheet-hd h2,.empty h3{font-family:var(--serif);font-weight:600;letter-spacing:0}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh}
+.rail{width:216px;flex:none;border-right:1px solid var(--rail-line);background:var(--rail);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:1px;padding:22px 12px}
+.brand{display:flex;align-items:baseline;gap:8px;padding:0 10px 16px;margin-bottom:14px;border-bottom:1px solid var(--gold)}
+.brand b{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.005em;color:var(--rail-ink)}
+.brand span{font-family:var(--mono);font-size:9px;color:var(--gold);letter-spacing:.13em}
+.navbtn{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:5px;color:var(--rail-ink-2);font-size:14px;font-weight:400;text-align:left;width:100%;transition:background .12s,color .12s}
+.navbtn svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.navbtn:hover{background:var(--rail-hover);color:var(--rail-ink)}
+.navbtn[aria-current="page"]{background:var(--rail-active);color:var(--rail-ink);font-weight:600;box-shadow:inset 2px 0 0 var(--gold)}
+.rail-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--rail-line);display:flex;flex-direction:column;gap:6px}
+.sync{font-family:var(--mono);font-size:9.5px;color:var(--rail-ink-2);display:flex;align-items:center;gap:6px;padding:0 11px;letter-spacing:.03em}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--pos);flex:none}
+.dot.off{background:var(--neg)}
+main{flex:1;min-width:0}
+.wrap{max-width:1040px;margin:0 auto;padding:26px 28px 64px}
+.topbar{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1040px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.viewname{font-size:17px;font-weight:600;letter-spacing:-.02em;margin-right:auto;font-family:var(--serif)}
+.addbtn{background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .12s}
+.addbtn:hover{background:var(--accent-hover)}
+.addbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+
+/* ---------- primitives ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel-hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.panel-hd h2{font-size:16px;font-weight:600}
+.panel-hd .sub{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-left:auto}
+.stack{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.sechead h2{font-size:13px;letter-spacing:.02em}
+
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);border-top:2px solid var(--gold);box-shadow:var(--shadow);padding:22px 24px}
+.hero-top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.hero-fig{font-family:var(--serif);font-size:clamp(22px,3.4vw,29px);font-weight:600;letter-spacing:-.01em;line-height:1.25;max-width:56ch}
+.hero-fig b{color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.tile b{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.025em}
+.tile .cap{font-size:11.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tile.warn b{color:var(--warn)}
+.tile.neg b{color:var(--neg)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:500;text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .r{text-align:right}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.tbl tbody tr[data-row]{cursor:pointer}
+.scroller{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;padding:3px 8px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+.chip.pos{background:var(--pos-soft);color:var(--pos)}
+.chip.neg{background:var(--neg-soft);color:var(--neg)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.accent{background:var(--accent-soft);color:var(--accent)}
+.iconbtn{width:28px;height:28px;border-radius:6px;display:inline-grid;place-items:center;color:var(--ink-3)}
+.iconbtn:hover{background:var(--surface-3);color:var(--ink)}
+.iconbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.linkish{color:var(--accent);font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:2px}
+
+/* application cards */
+.applist{display:flex;flex-direction:column}
+.applist-sub{padding:10px 18px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink-3);background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.approw.off .nm b,.approw.off .nm>span,.approw.off .dl2{opacity:.55}
+.round-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line-strong);border-radius:9px;margin-bottom:14px;background:var(--pos-soft)}
+.round-card.off{background:var(--surface-3)}
+.round-card .rc-txt{flex:1;min-width:180px}
+.round-card .rc-txt b{display:block;margin-bottom:2px}
+.round-card .rc-txt span{font-size:12px;color:var(--ink-2)}
+.round-card .btn{padding:8px 12px;font-size:13px}
+.approw{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:13px 18px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.approw:last-child{border-bottom:none}
+.approw:hover{background:var(--surface-2)}
+.approw .nm{min-width:0}
+.approw .nm b{display:block;font-family:var(--serif);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.approw .nm span{font-size:12px;color:var(--ink-3)}
+.approw .dl2{font-family:var(--mono);font-size:12px;text-align:right;min-width:74px}
+.approw .dl2 b{display:block;font-size:13px}
+.approw .dl2.soon b{color:var(--neg)}
+.approw .dl2.near b{color:var(--warn)}
+.proposal-row{background:var(--accent-soft)}
+.proposal-row:hover{background:var(--surface-3)}
+.approw .nm .proposal-chip{display:inline-flex;align-items:center;margin-top:5px;padding:2px 7px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:11px;font-weight:700;line-height:1.4}
+.approw .nm .proposal-chip.supervisor{border-color:var(--gold);color:var(--gold)}
+.approw .nm .row-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.approw .nm .row-chips .proposal-chip{margin-top:0}
+.approw .nm .gre-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--neg-soft);color:var(--neg);font-size:11px;font-weight:700;line-height:1.4}
+.approw .nm .gre-chip.rec{background:transparent;border:1px dashed var(--warn);color:var(--warn)}
+.proposal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.proposal-tools .hint{margin:0 0 0 4px}
+.proposal-note{padding:12px 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--accent-soft);margin-bottom:14px}
+.proposal-note b{display:block;margin-bottom:3px}
+.proposal-note a{color:var(--accent)}
+.prep-hero{display:flex;justify-content:space-between;gap:20px;align-items:flex-end}
+.prep-hero h2{font-family:var(--serif);font-size:clamp(22px,3vw,30px);line-height:1.2;margin:5px 0 8px}
+.prep-hero p{margin:0;color:var(--ink-2);max-width:65ch}
+.prep-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prep-guide{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.prep-guide b{display:block;margin-bottom:7px;font-size:14px}
+.prep-guide p{margin:0;color:var(--ink-2);font-size:13px;line-height:1.5}
+.prep-list{display:flex;flex-direction:column}
+.prep-item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.prep-item:last-child{border-bottom:0}
+.prep-date{font:600 12px var(--mono);color:var(--accent)}
+.prep-date.today{color:var(--neg)}
+.prep-item b{display:block;font-size:13.5px}
+.prep-item p{margin:2px 0 0;color:var(--ink-2);font-size:12.5px}
+.prep-item .eyebrow{display:block;margin-bottom:3px}
+.prep-effort{display:inline-block;margin-top:5px;color:var(--ink-2);font:600 11px var(--mono)}
+.prep-item.prep-selected,.workload-row.prep-selected{background:var(--accent-soft);box-shadow:inset 4px 0 var(--accent)}
+.prep-item.prep-selected{scroll-margin:90px}.workload-row.prep-selected{padding-left:8px}
+.prep-target{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 18px;border-bottom:1px solid var(--line)}
+.prep-target select{max-width:420px;flex:1;min-width:210px}
+.prep-meta{padding:13px 18px;background:var(--surface-2);color:var(--ink-2);font-size:12.5px;border-bottom:1px solid var(--line)}
+.prep-note{padding:12px 18px;color:var(--ink-2);font-size:12.5px}
+.gantt-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.gantt-tools .hint{margin:0 0 0 auto}
+.gantt-scroll{overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--line-strong) var(--surface-2)}
+.gantt-board{width:calc(178px + var(--track-width));min-width:100%}
+.gantt-head,.gantt-row{display:grid;grid-template-columns:178px var(--track-width)}
+.gantt-head{height:48px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.gantt-label{position:sticky;left:0;z-index:3;background:var(--surface);border-right:1px solid var(--line);padding:9px 10px;text-align:left;min-width:0}
+.gantt-head .gantt-label{background:var(--surface-2);font:600 11px var(--mono);color:var(--ink-3);display:flex;align-items:center}
+.gantt-row{border-bottom:1px solid var(--line)}
+.gantt-row:last-child{border-bottom:0}
+.gantt-label b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.gantt-label small{display:block;color:var(--ink-3);font:10px var(--mono);white-space:nowrap}
+button.gantt-label:hover{background:var(--surface-2);color:var(--accent)}
+.gantt-track{position:relative;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px var(--week-width));min-width:0}
+.gantt-head .gantt-track{background:none}
+.gantt-month{position:absolute;top:1px;height:21px;border-left:1px solid var(--line-strong);padding-left:5px;color:var(--ink-2);font:600 11px var(--mono);white-space:nowrap}
+.gantt-week{position:absolute;top:25px;color:var(--ink-3);font:10px var(--mono);white-space:nowrap}
+.gantt-today{position:absolute;top:0;bottom:0;width:2px;background:var(--neg);z-index:1;pointer-events:none}
+.gantt-head .gantt-today{z-index:2}
+.gantt-today-label{position:absolute;top:26px;transform:translateX(4px);color:var(--neg);font:700 10px var(--mono);white-space:nowrap}
+.gantt-gre{position:absolute;top:0;bottom:0;border-left:2px dashed #733b63;z-index:1;pointer-events:none}
+.gantt-gre-label{position:absolute;top:26px;transform:translateX(4px);color:#733b63;font:700 10px var(--mono);white-space:nowrap}
+.workload-setup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.workload-setup label{font-weight:600;font-size:12px}.workload-setup input{width:170px}
+.workload-setup .retake-switch{display:inline-flex;align-items:center;gap:7px;cursor:pointer}.workload-setup .retake-switch input{width:16px;height:16px;margin:0;accent-color:#b77913}
+.workload-weeks{display:flex;gap:7px;overflow-x:auto;padding:16px 18px;scrollbar-color:var(--line-strong) var(--surface-2)}
+.workload-week{flex:0 0 86px;min-height:125px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:left;color:var(--ink)}
+.workload-week:hover,.workload-week.selected{border-color:var(--accent);background:var(--accent-soft)}
+.workload-week strong{font:700 12px var(--mono)}.workload-week small{color:var(--ink-2);font:10px var(--mono)}
+.workload-bar{display:block;width:100%;min-height:4px;background:var(--accent);border-radius:3px 3px 0 0}
+.workload-detail{padding:13px 18px;border-top:1px solid var(--line)}.workload-detail h3{font-size:14px;margin:0 0 8px}.workload-detail p{font-size:12px;color:var(--ink-2);margin:5px 0}
+.workload-row{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}.workload-row:last-child{border:0}.workload-row b{white-space:nowrap;font-family:var(--mono)}
+.workload-warning{padding:12px 18px;background:var(--surface-2);border-left:3px solid var(--neg);color:var(--ink);font-size:12px;line-height:1.5}
+.workload-peak{padding:11px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2)}.workload-peak b{color:var(--ink)}
+.workload-week.stretch .workload-bar{background:var(--warn)}.workload-week.over .workload-bar{background:var(--neg)}
+.workload-backlog{padding:12px 18px;border-top:1px solid var(--line);background:var(--neg-soft);font-size:12px}.workload-backlog h3{font-size:13px;margin:0 0 5px}.workload-backlog p{margin:0 0 7px;line-height:1.5}.workload-backlog ul{margin:0;padding-left:18px}.workload-backlog li{margin:3px 0}
+.gantt-deadline{position:absolute;top:0;bottom:0;border-left:2px solid var(--neg);z-index:1;pointer-events:none}
+.gantt-deadline.estimated{border-left-style:dashed}
+.gantt-deadline span{position:absolute;top:2px;left:4px;color:var(--neg);font:600 10px var(--mono);white-space:nowrap;background:var(--surface)}
+.gantt-band{position:absolute;height:17px;min-width:20px;border-radius:4px;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;color:#fff;font-size:10px;font-weight:700;line-height:17px;z-index:2;box-shadow:0 1px 2px #0003}
+.gantt-band:hover,.gantt-band:focus-visible{filter:brightness(1.15);outline:2px solid var(--ink);outline-offset:1px;z-index:4}
+.gantt-band.selected{outline:2px solid var(--ink);outline-offset:1px;z-index:4}
+.gantt-band[data-kind="Proposal"]{background:#733b63}
+.gantt-band[data-kind="Statement"]{background:#345e83}
+.gantt-band[data-kind="Summary"],.gantt-band[data-kind="Writing sample"]{background:#49738c}
+.gantt-band[data-kind="References"]{background:#897036}
+.gantt-band[data-kind="Tests"],.gantt-band[data-kind="Records"]{background:#69734b}
+.gantt-band[data-kind="CV"]{background:#567266}
+.gantt-band[data-kind="Submission"]{background:#9a493d}
+.gantt-band[data-kind="Portfolio"]{background:#705336}
+.gantt-band[data-kind="GRE"]{background:#535b83}
+.gantt-row.shared .gantt-label{background:var(--accent-soft)}
+.gantt-legend{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 18px;border-top:1px solid var(--line);color:var(--ink-2);font-size:11px}
+.gantt-legend span{display:inline-flex;align-items:center;gap:5px}
+.gantt-legend i{width:11px;height:11px;border-radius:3px;background:var(--accent);display:inline-block}
+.gantt-legend i.proposal{background:#733b63}.gantt-legend i.statement{background:#345e83}.gantt-legend i.support{background:#897036}.gantt-legend i.submit{background:#9a493d}.gantt-legend i.today{background:var(--neg);width:2px;border-radius:0}
+.prep-phase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--accent-soft)}
+.prep-phase b{margin-right:auto}
+.prep-focused{outline:2px solid var(--accent);outline-offset:2px}
+.missbadge{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.missbadge.on{color:var(--neg)}
+.docbadge{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.sentb{font-family:var(--mono);font-size:10.5px;color:var(--pos);white-space:nowrap}
+.tile.pos b{color:var(--pos)}
+.tiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tile .bar{height:4px;background:var(--surface-3);border-radius:2px;overflow:hidden;margin-top:2px}
+.tile .bar i{display:block;height:100%;background:var(--pos)}
+
+/* empty */
+.empty{padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty p{margin:0;color:var(--ink-3);font-size:13.5px;max-width:44ch}
+.empty h3{font-size:16px}
+
+/* forms & sheet */
+.scrim{position:fixed;inset:0;z-index:100;background:rgba(27,23,18,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .16s}
+.scrim.on{opacity:1;pointer-events:auto}
+@supports (backdrop-filter:blur(2px)){.scrim{backdrop-filter:blur(2px)}}
+.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:14px 14px 0 0;border:1px solid var(--line);border-bottom:none;box-shadow:var(--shadow-lift);transform:translateY(14px);transition:transform .18s;max-height:92vh;overflow-y:auto}
+.scrim.on .sheet{transform:translateY(0)}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:14px;border-bottom:1px solid var(--line)}}
+.sheet-hd{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.sheet-hd h2{font-size:16px;margin-right:auto}
+.sheet-bd{padding:18px;display:flex;flex-direction:column;gap:15px}
+.sheet-ft{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;position:sticky;bottom:0;background:var(--surface)}
+.seg{display:flex;background:var(--surface-3);border-radius:8px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{flex:1;padding:7px 10px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--ink-2);transition:background .12s,color .12s;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld > label{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.inp{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14.5px;width:100%}
+.inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.inp{resize:vertical;min-height:64px}
+select.inp{appearance:none;background-image:none;padding-right:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.btn{border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);color:var(--ink-2);background:var(--surface-2)}
+.btn:hover{background:var(--surface-3)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1}
+.btn.pri:hover{background:var(--accent-hover)}
+.btn.danger{color:var(--neg);border-color:transparent;background:transparent;padding:11px 12px}
+.btn.danger:hover{background:var(--neg-soft)}
+.hint{font-size:11.5px;color:var(--ink-3);line-height:1.45}
+.err{margin:0;font-size:12.5px;line-height:1.45;color:var(--neg);background:var(--neg-soft);border-radius:8px;padding:9px 12px}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;line-height:1.45}
+.banner.warn{background:var(--warn-soft);color:var(--warn)}
+.banner.neg{background:var(--neg-soft);color:var(--neg)}
+.banner svg{width:15px;height:15px;flex:none;margin-top:1px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* checklist */
+.checklist{display:flex;flex-direction:column;gap:6px}
+.checkrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:9px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:8px 9px}
+.checkrow .cx{width:22px;height:22px;border-radius:5px;border:1.5px solid var(--line-strong);display:grid;place-items:center;flex:none;background:var(--surface);transition:background .16s ease,border-color .16s ease}
+.checkrow .cx svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.checkrow .cx svg path{stroke-dasharray:1;stroke-dashoffset:0}
+.checkrow[data-status="provided"] .cx{background:var(--pos);border-color:var(--pos)}
+.checkrow[data-status="provided"] .cx svg{opacity:1}
+.checkrow .cx.pop{animation:cxpop .3s cubic-bezier(.3,1.5,.5,1)}
+.checkrow .cx.pop svg path{animation:cxtick .26s .06s ease-out both}
+@keyframes cxpop{0%{transform:scale(.82)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes cxtick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.checkrow .cx.pop,.checkrow .cx.pop svg path{animation:none}}
+.checkrow[data-status="waived"] .cx{background:var(--surface-3);border-color:var(--line-strong)}
+.checkrow[data-status="waived"] .cx::after{content:'—';color:var(--ink-3);font-size:12px}
+.checkrow .cnm{min-width:0;display:flex;flex-direction:column;gap:1px}
+.checkrow .cnm b{font-size:13px;font-weight:500}
+.checkrow[data-status="missing"] .cnm b{color:var(--neg)}
+.checkrow[data-optional="true"] .cnm b{color:var(--ink)}
+.checkrow .cnm span{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.docguide{grid-column:1/-1;border-top:1px solid var(--line);padding:7px 2px 1px;font-size:12px;color:var(--ink-2);line-height:1.55}
+.docguide summary{cursor:pointer;color:var(--accent);font-weight:600}
+.docguide p{margin:7px 0 4px;white-space:pre-wrap}
+.docguide a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.docthumb{width:34px;height:34px;border-radius:4px;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--surface-3);border:1px solid var(--line);color:var(--ink-3)}
+.docthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.docthumb svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.docthumb:hover{border-color:var(--accent);color:var(--accent)}
+.btn.attach{width:100%;border-style:dashed;border-color:var(--line-strong);background:var(--surface-2);color:var(--ink-2);font-weight:500;font-size:13px;padding:9px 12px;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn.attach:hover{border-color:var(--accent);color:var(--accent)}
+.btn.attach[disabled]{opacity:.6;cursor:default}
+.btn.attach svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.docview{display:flex;flex-direction:column;min-height:0}
+.docview-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.docview-hd b{font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-back{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--accent);padding:5px 9px;border-radius:5px;flex:none}
+.dv-back:hover{background:var(--accent-soft)}
+.dv-back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dv-body{padding:14px;background:var(--surface-3);display:flex;flex-direction:column;gap:10px;align-items:center}
+.dv-body img,.dv-body canvas{max-width:100%;height:auto;display:block;border-radius:4px;box-shadow:var(--shadow);background:#fff}
+.dv-body iframe{width:100%;height:70vh;border:0;border-radius:4px;background:#fff}
+.dv-msg{font-size:12.5px;color:var(--ink-2);line-height:1.5;text-align:center;padding:20px 10px;max-width:40ch}
+
+/* recommenders */
+.recrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 18px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.recrow:last-child{border-bottom:none}
+.recrow:hover{background:var(--surface-2)}
+.recrow .nm b{display:block;font-family:var(--serif);font-size:14.5px;font-weight:600}
+.recrow .nm span{font-size:12px;color:var(--ink-3)}
+.ratebar{width:76px;height:7px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.ratebar i{display:block;height:100%;background:var(--pos)}
+.letterrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.letterrow:last-child{border-bottom:none}
+.letterrow .lnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.letter-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.letter-actions .btn{flex:1;min-width:180px;text-align:center}
+.letter-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* last-email panel */
+.mailcard{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.mailcard b{font-size:13.5px}
+.mailcard .snip{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.mailcard .meta{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+
+/* compare */
+.cmptbl{width:100%;border-collapse:collapse;font-size:13px}
+.cmptbl th,.cmptbl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.cmptbl th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);background:var(--surface-2)}
+.cmptbl td.wrap{white-space:normal;min-width:180px;max-width:260px;line-height:1.4}
+.cmptbl tr:hover td{background:var(--surface-2)}
+
+/* mobile */
+.tabbar{display:none}.fab{display:none}
+@media (max-width:900px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .rail{display:none}
+  .wrap{padding:16px 12px 28px}
+  .topbar-in{padding:9px 12px;gap:8px}
+  .viewname{font-size:16px}
+  .addbtn{display:none}
+  .tiles,.tiles.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tiles.five .tile:last-child{grid-column:1/-1}
+  .approw{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px}
+  .approw .dl2:nth-child(3){display:none}
+  .row2,.row3{grid-template-columns:1fr}
+  .panel-hd{padding:11px 12px}
+  .tbl th,.tbl td{padding:9px 10px}
+  .cmptbl{font-size:12px}
+  .tabbar{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--rail);border-top:1px solid var(--rail-line);padding:5px 3px calc(5px + env(safe-area-inset-bottom))}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;font-size:8.5px;font-weight:500;color:var(--rail-ink-2);min-width:0;overflow:hidden}
+  .tabbar button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button[aria-current="page"]{color:var(--gold)}
+  .prep-grid{grid-template-columns:1fr}
+  .prep-item{grid-template-columns:82px minmax(0,1fr);gap:8px;padding:12px}
+  .prep-target{padding:12px}
+  .gantt-board{width:calc(132px + var(--track-width))}
+  .gantt-head,.gantt-row{grid-template-columns:132px var(--track-width)}
+  .gantt-label{padding:8px 6px}
+  .gantt-label b{font-size:11px}
+  .gantt-tools{padding:10px 12px}
+  .gantt-tools .hint{margin:0;width:100%}
+  .fab{display:grid;place-items:center;position:fixed;z-index:45;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-lift)}
+  .fab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Black, gold and white: one consistent palette in every system theme. */
+:root, :root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101113;--surface:#1d1e20;--surface-2:#27282a;--surface-3:#323335;
+  --line:#37383a;--line-strong:#62605a;
+  --ink:#faf8f1;--ink-2:#d1cec5;--ink-3:#aaa69b;
+  --accent:#e5bd68;--accent-hover:#f2cf82;--accent-ink:#161511;--accent-soft:#3c3321;
+  --gold:#e5bd68;--gold-soft:#3c3321;
+  --pos:#8bc5a0;--pos-soft:#20372a;--neg:#e79789;--neg-soft:#442d2a;
+  --warn:#e5bd68;--warn-soft:#40361f;
+  --shadow:0 2px 8px #0003,0 14px 30px -18px #0009;
+  --shadow-lift:0 6px 18px #0006,0 28px 58px -23px #000d;
+  --focus:#f2cf82;--r:9px;
+  --rail:#090a0b;--rail-line:#34312b;--rail-hover:#1d1b17;--rail-active:#29251c;
+  --rail-ink:#faf8f1;--rail-ink-2:#beb8a9;
+  --sans:"Avenir Next",Inter,ui-sans-serif,system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --serif:"Iowan Old Style",Baskerville,Georgia,serif;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101113;--surface:#1d1e20;--surface-2:#27282a;--surface-3:#323335;
+  --line:#37383a;--line-strong:#62605a;--ink:#faf8f1;--ink-2:#d1cec5;--ink-3:#aaa69b;
+  --accent:#e5bd68;--accent-hover:#f2cf82;--accent-ink:#161511;--accent-soft:#3c3321;
+  --gold:#e5bd68;--gold-soft:#3c3321;--pos:#8bc5a0;--pos-soft:#20372a;
+  --neg:#e79789;--neg-soft:#442d2a;--warn:#e5bd68;--warn-soft:#40361f;
+  --rail:#090a0b;--rail-line:#34312b;--rail-hover:#1d1b17;--rail-active:#29251c;
+  --rail-ink:#faf8f1;--rail-ink-2:#beb8a9
+}}
+body{background:var(--bg);font-size:15px;letter-spacing:0}
+.rail{width:232px;padding:23px 13px;background:var(--rail)}
+.brand{align-items:center;gap:11px;padding:3px 8px 20px;margin-bottom:18px;border-bottom:1px solid var(--rail-line)}
+.brand img{width:38px;height:38px;border-radius:8px;flex:none}
+.brand div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.brand b{font-family:var(--serif);font-size:22px;line-height:1.05;letter-spacing:-.02em}
+.brand span{font-size:9px;letter-spacing:.16em;color:var(--gold)}
+.navbtn{padding:11px 12px;border-radius:6px;font-weight:550;letter-spacing:.005em}
+.navbtn[aria-current="page"]{background:var(--rail-active);color:var(--rail-ink);box-shadow:inset 3px 0 var(--gold);font-weight:700}
+.navbtn[aria-current="page"] svg{stroke:var(--gold)}
+.rail-foot{border-top-color:var(--rail-line)}
+.wrap{max-width:1120px;padding-top:29px}
+.topbar{background:#151617;border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1120px;padding-top:14px;padding-bottom:14px}
+.viewname{font-family:var(--serif);font-size:21px;font-weight:600}
+.addbtn,.btn.pri{border-radius:6px;box-shadow:none}
+.addbtn:hover,.btn.pri:hover{box-shadow:0 3px 15px #e5bd6833}
+.panel{border:1px solid var(--line);box-shadow:var(--shadow)}
+.panel-hd{border-bottom-color:var(--line);background:#222325}
+.panel-hd h2,.sechead h2{font-family:var(--serif);font-size:18px}
+.sechead h2{font-size:16px}
+.hero{position:relative;overflow:hidden;background:#1a1b1d;border:1px solid #5d4d2d;border-top:3px solid var(--gold);border-radius:9px;padding:28px 30px}
+.hero::after{content:"";position:absolute;right:-65px;top:-135px;width:310px;height:310px;border:1px solid #e5bd6824;transform:rotate(32deg);pointer-events:none}
+.hero-fig{font-family:var(--serif);font-size:clamp(26px,3.5vw,35px);line-height:1.18;max-width:50ch}
+.hero-fig b{color:var(--gold)}
+.tile{padding:17px 18px;border-radius:8px;background:#202123}
+.tile::before{content:"";display:block;width:32px;height:2px;background:var(--gold);margin-bottom:5px}
+.tile b{font-family:var(--serif);font-size:28px;font-variant-numeric:lining-nums tabular-nums;line-height:1.1}
+.tile .cap{font-size:11.5px;color:var(--ink-2)}
+.approw{border-left:3px solid transparent;padding:15px 19px}
+.approw:hover{border-left-color:var(--gold);background:var(--surface-2)}
+.approw .nm b,.recrow .nm b{font-family:var(--sans);font-size:14px;font-weight:700}
+.chip{border-radius:5px}.iconbtn{border-radius:6px}
+.sheet{border-radius:12px 12px 0 0}.inp,.seg,.banner{border-radius:6px}
+/* A white plotting surface keeps the timeline distinct from the gold app chrome. */
+.prep-fresco{
+  color-scheme:light;--surface:#fff;--surface-2:#f3f6fc;--surface-3:#eaf0f8;
+  --line:#e1e7f0;--line-strong:#b1bed1;--ink:#17243b;--ink-2:#34465f;--ink-3:#53647c;
+  --accent:#245bd6;--accent-hover:#1947b3;--accent-ink:#fff;--accent-soft:#edf3ff;
+  --neg:#c82b47;--focus:#245bd6;
+  background:#fff;color:var(--ink);border-color:#d5dfed;
+}
+.prep-fresco .panel-hd{background:#fff}
+.prep-fresco .gantt-head{height:66px}
+.prep-fresco .gantt-today-label,.prep-fresco .gantt-gre-label{top:45px}
+.prep-fresco .gantt-tools,.prep-fresco .gantt-legend{background:#fff}
+.prep-fresco .gantt-band{color:#fff;box-shadow:0 1px 3px #17243b25}
+.prep-fresco .gantt-band:hover,.prep-fresco .gantt-band:focus-visible{filter:brightness(.92)}
+.prep-fresco .gantt-band[data-kind="Proposal"],.prep-fresco .gantt-legend i.proposal{background:#763bd1}
+.prep-fresco .gantt-band[data-kind="Statement"],.prep-fresco .gantt-legend i.statement{background:#245bd6}
+.prep-fresco .gantt-band[data-kind="Summary"],.prep-fresco .gantt-band[data-kind="Writing sample"],.prep-fresco .gantt-legend i.writing{background:#007d97}
+.prep-fresco .gantt-band[data-kind="References"],.prep-fresco .gantt-legend i.support{background:#ad5200}
+.prep-fresco .gantt-band[data-kind="Tests"],.prep-fresco .gantt-band[data-kind="Records"],.prep-fresco .gantt-legend i.records{background:#447616}
+.prep-fresco .gantt-band[data-kind="CV"],.prep-fresco .gantt-legend i.cv{background:#087950}
+.prep-fresco .gantt-band[data-kind="Submission"],.prep-fresco .gantt-legend i.submit{background:#c82b47}
+.prep-fresco .gantt-band[data-kind="Portfolio"],.prep-fresco .gantt-legend i.portfolio{background:#b02e88}
+.prep-fresco .gantt-band[data-kind="GRE"],.prep-fresco .gantt-legend i.gre{background:#5146c7}
+.prep-fresco .gantt-gre.retake{border-color:#b77913;border-left-style:dotted}.prep-fresco .gantt-gre-label.retake{color:#a26709}
+.prep-fresco .gantt-gre{border-color:#763bd1}.prep-fresco .gantt-gre-label{color:#763bd1}
+.prep-fresco .gantt-tools .btn.pri:hover{box-shadow:0 2px 8px #245bd625}
+@media(max-width:900px){
+  .rail{display:none}.wrap{padding:19px 15px 34px}.topbar-in{padding:11px 15px}
+  .viewname{font-size:20px}.hero{padding:21px 19px}
+  .tile{padding:13px}.tile b{font-size:25px}
+  .tabbar{background:var(--rail);box-shadow:0 -5px 18px #0009}
+  .tabbar button[aria-current="page"]{color:var(--gold)}
+  .fab{box-shadow:0 8px 22px #0008}
+}
+</style>
+
+<div class="app">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><img src="icon-192.png?v=centered-dossier-9" alt=""><div><b>Admissions</b><span>APPLICATION STUDIO</span></div></div>
+    <button class="navbtn" data-nav="dash" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 13h6v8H3zM9.5 3h5v18h-5zM15 9h6v12h-6z"/></svg>Overview</button>
+    <button class="navbtn" data-nav="apps"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Applications</button>
+    <button class="navbtn" data-nav="prepare"><svg viewBox="0 0 24 24"><path d="M5 5h14v16H5zM8 3v4M16 3v4M8 11h8M8 15h5"/></svg>Preparation</button>
+    <button class="navbtn" data-nav="recs"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg>Recommenders</button>
+    <button class="navbtn" data-nav="compare"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>Compare</button>
+    <button class="navbtn" data-nav="research"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg>Research fit</button>
+    <div class="rail-foot">
+      <button class="navbtn" id="bkBtn" style="font-size:13px"><svg viewBox="0 0 24 24"><path d="M4 7v12a1 1 0 001 1h14a1 1 0 001-1V7"/><path d="M2 7h20l-2-3H4z"/><path d="M10 12h4"/></svg>Backup</button>
+      <button class="navbtn" id="cfgBtn" style="font-size:13px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>Reminders &amp; mail</button>
+      <div class="sync"><i class="dot" id="syncdot"></i><span id="syncmsg">Connecting…</span></div>
+    </div>
+  </nav>
+  <main>
+    <header class="topbar">
+      <div class="topbar-in">
+        <h1 class="viewname" id="viewname">Overview</h1>
+        <button class="addbtn" id="addTop"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New application</button>
+      </div>
+    </header>
+    <div class="wrap"><div id="view" class="stack"></div></div>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <button data-nav="dash" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 13h6v8H3zM9.5 3h5v18h-5zM15 9h6v12h-6z"/></svg>Overview</button>
+  <button data-nav="apps"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Apps</button>
+  <button data-nav="prepare"><svg viewBox="0 0 24 24"><path d="M5 5h14v16H5zM8 3v4M16 3v4M8 11h8M8 15h5"/></svg>Prepare</button>
+  <button data-nav="recs"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg>Refs</button>
+  <button data-nav="compare"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>Compare</button>
+  <button data-nav="research"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>Research</button>
+  <button id="moreBtn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button>
+</nav>
+<button class="fab" id="fab" aria-label="New application"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<link rel="stylesheet" href="research-fit.css?v=20261018">
+<script src="../shared/gre-planning.js?v=3"></script>
+<script src="programme-updates.js?v=20261027-retake"></script>
+<script src="research-data.js?v=20261106-jhu-transfers"></script>
+<script src="research-fit.js?v=20261019"></script>
+<script>
+/* ============================ constants ============================ */
+const STATUS = [
+  ['planned',    'Planning',   ''],
+  ['deferred',   'Next cycle', ''],
+  ['inprogress', 'In progress','accent'],
+  ['submitted',  'Submitted',  'accent'],
+  ['interview',  'Interview',  'warn'],
+  ['accepted',   'Accepted',   'pos'],
+  ['waitlisted', 'Waitlisted', 'warn'],
+  ['rejected',   'Rejected',   'neg'],
+  ['declined',   'Declined by me', ''],
+  ['withdrawn',  'Withdrawn',  ''],
+];
+const STATUSNAME = Object.fromEntries(STATUS.map(s => [s[0], s[1]]));
+const STATUSCOL  = Object.fromEntries(STATUS.map(s => [s[0], s[2]]));
+const OPEN_STATUSES = new Set(['planned','inprogress','submitted','interview','waitlisted']);
+/* Applying this round or set aside: "Next cycle" (deferred) keeps the record,
+   its documents and notes, but takes it out of this year's workload. */
+const ROUND_SWITCHABLE = new Set(['planned','inprogress','deferred']);
+function roundToggle(a) {
+  if (a.status === 'deferred') {
+    const back = ['planned','inprogress'].includes(a.statusBeforeDeferral) ? a.statusBeforeDeferral : 'planned';
+    return { status: back, statusBeforeDeferral: '', deadline: a.deadline || a.previousDeadline || '' };
+  }
+  return { status: 'deferred', statusBeforeDeferral: a.status };
+}
+const LETTER_STATUS = [
+  ['planned',   'Not asked yet'],
+  ['asked',     'Asked'],
+  ['confirmed', 'Confirmed — will write'],
+  ['submitted', 'Submitted'],
+  ['declined',  'Declined'],
+];
+const DOC_STATUS = ['missing','provided','waived'];
+const DEFAULT_DOCS = ['Statement of purpose','CV / résumé','Transcripts','Recommendation letters','Test scores','Application fee'];
+const DEFAULT_SETTINGS = {
+  reminderDays: [21,14,7,3,1], reminderEmail: '',
+  imapHost: '', imapPort: 993, imapUser: '', keychainService: 'phd-tracker-mail',
+  greDate: '2026-11-29',
+};
+const MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOWLONG = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+/* ============================ helpers ============================ */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function thaw(v) { try { return structuredClone(v); } catch (e) { try { return JSON.parse(JSON.stringify(v)); } catch (e2) { return v; } } }
+const pad2 = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseISO = (s) => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const TODAY = new Date(); const TODAY_ISO = iso(TODAY);
+const daysUntil = (dateISO) => Math.round((parseISO(dateISO) - parseISO(TODAY_ISO)) / 86400000);
+const dstamp = (dateISO) => { if (!dateISO) return ''; const d = parseISO(dateISO); return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; };
+function daysAgoLabel(dateISO) {
+  if (!dateISO) return '';
+  const n = -daysUntil(dateISO);
+  if (n <= 0) return 'today';
+  if (n === 1) return 'yesterday';
+  if (n < 14) return `${n} days ago`;
+  if (n < 60) return `${Math.round(n/7)} weeks ago`;
+  return `${Math.round(n/30)} months ago`;
+}
+/** A day set but not yet officially published anywhere — a best estimate,
+ *  not one to treat as certain. Shown as a small warning wherever the
+ *  deadline itself appears, so it's never mistaken for a confirmed date. */
+const deadlineWarn = (a) => (a.deadline && a.deadlineConfirmed === false)
+  ? `<span class="num" style="color:var(--warn)" title="Not yet officially confirmed — best estimate, verify on the school's page">⚠</span> ` : '';
+const deadlineTimeHint = (a) => a.deadline && a.deadline === a.deadlineTimeFor && a.deadlineTime
+  ? ` <small style="white-space:nowrap">${esc(a.deadlineTime)}</small>` : '';
+/** A 1–5 placement-quality score as filled/empty dots, with the score itself as the tooltip. */
+function scoreDots(n) {
+  if (!n) return '<span style="color:var(--ink-3)">—</span>';
+  return `<span style="letter-spacing:1px" title="${n}/5">${'●'.repeat(n)}<span style="color:var(--ink-3)">${'○'.repeat(5 - n)}</span></span>`;
+}
+const PLACE_LABELS = { 1: '1 — rare/no evidence', 2: '2 — occasional', 3: '3 — solid, typical', 4: '4 — regularly strong', 5: '5 — consistently top-tier' };
+function placeScoreOpts(val) {
+  return `<option value="" ${!val?'selected':''}>— not scored —</option>` +
+    [1,2,3,4,5].map(n => `<option value="${n}" ${val===n?'selected':''}>${PLACE_LABELS[n]}</option>`).join('');
+}
+function deadlineLabel(dateISO) {
+  if (!dateISO) return { text: 'No deadline set', cls: '' };
+  const n = daysUntil(dateISO);
+  if (n < 0) return { text: `${dstamp(dateISO)} · past`, cls: '' };
+  if (n === 0) return { text: 'Today', cls: 'soon' };
+  if (n === 1) return { text: 'Tomorrow', cls: 'soon' };
+  if (n <= 7) return { text: `${n} days`, cls: 'soon' };
+  if (n <= 21) return { text: `${n} days`, cls: 'near' };
+  return { text: dstamp(dateISO), cls: '' };
+}
+
+/* ---- documents attached to a checklist item (the `assets` store) ---- */
+let ASSETS = null;
+const ASSET_TYPES = new Set(['image/png','image/jpeg','image/gif','image/webp','application/pdf']);
+const EXT_TYPE = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', pdf:'application/pdf' };
+const assetUrl = (id) => (ASSETS && ASSETS.urlFor) ? ASSETS.urlFor(id) : '/_blob/' + id;
+/** Standalone copies keep files on the device that attached them; a synced record can point at one that lives elsewhere. */
+const fileHere = (f) => !(ASSETS && ASSETS.urlFor) || !!ASSETS.urlFor(f.id);
+const ICON_PDF  = '<svg viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 00-1 1v16a1 1 0 001 1h10a1 1 0 001-1V7z"/><path d="M14 3v4h4"/></svg>';
+
+function fileSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
+  return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+}
+function assetMessage(code, name) {
+  switch (code) {
+    case 'too_large':        return `"${name}" is too big — 20 MB is the limit.`;
+    case 'unsupported_type': return `"${name}" isn't a kind of file that can be attached. Photos and PDFs only — export Word/Excel to PDF first.`;
+    case 'quota_or_state':   return 'The document store is full. Remove a file you no longer need, then try again.';
+    case 'rate_limited':     return 'Too many uploads at once. Wait a few seconds and try again.';
+    case 'upstream_auth':    return 'Your session expired. Reload the page and try again.';
+    case 'invalid_request':  return `"${name}" could not be read.`;
+    default:                 return `"${name}" could not be attached. Try again in a moment.`;
+  }
+}
+let pdfLib = null;
+function loadPdfLib() {
+  if (pdfLib) return pdfLib;
+  pdfLib = new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = '../ledger/vendor/pdf.min.js';
+    el.onload = () => {
+      const lib = window.pdfjsLib;
+      if (!lib) return reject(new Error('pdfjs missing'));
+      try { lib.GlobalWorkerOptions.workerSrc = '../ledger/vendor/pdf.worker.min.js'; } catch (e) {}
+      resolve(lib);
+    };
+    el.onerror = () => reject(new Error('pdfjs failed to load'));
+    document.head.appendChild(el);
+  });
+  return pdfLib;
+}
+async function renderPdf(url, box) {
+  const lib = await loadPdfLib();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('http ' + res.status);
+  const data = await res.arrayBuffer();
+  const pdf = await lib.getDocument({ data }).promise;
+  const width = Math.max(240, box.clientWidth - 28);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  box.innerHTML = '';
+  for (let i = 1; i <= Math.min(pdf.numPages, 25); i++) {
+    const page = await pdf.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: (width / base.width) * dpr });
+    const c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height; c.style.width = '100%';
+    box.appendChild(c);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  }
+  if (pdf.numPages > 25) { const p = document.createElement('p'); p.className = 'dv-msg'; p.textContent = `Showing the first 25 of ${pdf.numPages} pages.`; box.appendChild(p); }
+}
+function openDocViewer(sheet, doc) {
+  const others = [...sheet.children].filter(el => !el.classList.contains('docview'));
+  let view = sheet.querySelector('.docview');
+  if (!view) {
+    view = document.createElement('div'); view.className = 'docview';
+    view.innerHTML = `<div class="docview-hd"><button type="button" class="dv-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button><b class="dv-name"></b></div><div class="dv-body"></div>`;
+    sheet.appendChild(view);
+    view.querySelector('.dv-back').addEventListener('click', () => {
+      view.hidden = true; view.querySelector('.dv-body').innerHTML = '';
+      others.forEach(el => { el.hidden = el.dataset.wasHidden === '1'; });
+    });
+  }
+  others.forEach(el => { el.dataset.wasHidden = el.hidden ? '1' : '0'; el.hidden = true; });
+  view.hidden = false;
+  view.querySelector('.dv-name').textContent = doc.name;
+  const body = view.querySelector('.dv-body');
+  const url = assetUrl(doc.id);
+  body.innerHTML = '<p class="dv-msg">Opening…</p>';
+  if ((doc.type || '').startsWith('image/')) {
+    const img = new Image(); img.alt = doc.name;
+    img.onload = () => { body.innerHTML = ''; body.appendChild(img); };
+    img.onerror = () => { body.innerHTML = '<p class="dv-msg">This file is no longer in the store.</p>'; };
+    img.src = url; return;
+  }
+  renderPdf(url, body).catch(() => {
+    body.innerHTML = `<iframe src="${url}" title="${esc(doc.name)}"></iframe><p class="dv-msg">If this stays blank, the PDF cannot be previewed here — the file is still stored.</p>`;
+  });
+}
+async function prepareFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  let type = ASSET_TYPES.has(file.type) ? file.type : (EXT_TYPE[ext] || '');
+  const isImage = type.startsWith('image/') || (file.type || '').startsWith('image/');
+  if (type === 'application/pdf') return { blob: file, type, name: file.name };
+  if (isImage || !type) {
+    if (type && type !== 'image/gif' && file.size < 1_200_000) return { blob: file, type, name: file.name };
+    try {
+      const bmp = await createImageBitmap(file);
+      const max = 2400, scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close && bmp.close();
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      if (blob) return { blob, type: 'image/jpeg', name: file.name.replace(/\.[^.]+$/, '') + '.jpg' };
+    } catch (e) {}
+  }
+  if (!ASSET_TYPES.has(type)) { const e = new Error('unsupported'); e.code = 'unsupported_type'; throw e; }
+  return { blob: file, type, name: file.name };
+}
+
+/* ============================ state ============================ */
+const LS = 'admissions.v1';
+const state = {
+  apps: [], recommenders: [], letters: [], settings: {}, schedule: [],
+  view: 'dash', openAppId: null,
+};
+let DB = null, DOWNLOADS = null;
+const cfg = () => ({ ...DEFAULT_SETTINGS, ...(state.settings || {}) });
+
+function cacheLocal() {
+  try { localStorage.setItem(LS, JSON.stringify({
+    apps: state.apps, recommenders: state.recommenders, letters: state.letters,
+    settings: state.settings, schedule: state.schedule })); } catch (e) {}
+}
+function loadLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS) || 'null');
+    if (!d) return false;
+    state.apps = d.apps || []; state.recommenders = d.recommenders || [];
+    state.letters = d.letters || []; state.settings = GREPlanning.correctSettings(d.settings || {});
+    state.schedule = d.schedule || [];
+    return true;
+  } catch (e) { return false; }
+}
+function setSync(msg, bad) {
+  const dot = $('#syncdot'), m = $('#syncmsg');
+  if (dot) dot.className = 'dot' + (bad ? ' off' : '');
+  if (m) m.textContent = msg;
+}
+async function persist(key, path, wrap) {
+  cacheLocal();
+  if (!DB) return;
+  try { await DB.doc(path).set(wrap ? { items: state[key] } : state[key]); setSync('Synced'); }
+  catch (e) { setSync('Offline — saved locally', true); }
+}
+const persistApps = () => persist('apps', 'config/apps', true);
+const persistRecs = () => persist('recommenders', 'config/recommenders', true);
+const persistLetters = () => persist('letters', 'config/letters', true);
+const persistSettings = () => persist('settings', 'config/settings', false);
+
+/** Hand a file to the browser, wherever the page happens to be running. */
+async function offer(filename, text) {
+  if (!DOWNLOADS) { alert('Saving files is not available in this view. Open the installed app, or use the app on a computer.'); return; }
+  try { await DOWNLOADS.save({ filename, data: text }); }
+  catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') return;
+    alert(code === 'too_large' ? 'That file is too large to save.'
+      : code === 'rate_limited' ? 'A save prompt is already open — try again in a moment.'
+      : 'The file could not be saved here.');
+  }
+}
+
+/* ============================ derived data ============================ */
+const docsOf = (app) => app.docs || [];
+const missingCount = (app) => docsOf(app).filter(d => d.status === 'missing' && !d.optional).length;
+const sentCount = (app) => docsOf(app).filter(d => d.status === 'provided').length;
+/** Optional documents enter the total only if the applicant chooses to submit them. */
+const neededCount = (app) => docsOf(app).filter(d => d.status !== 'waived' && (!d.optional || d.status === 'provided')).length;
+/** What has gone, and what is still missing — the good news first. */
+function docBadge(a) {
+  const s = sentCount(a), n = neededCount(a), m = missingCount(a);
+  if (!n) return '<span class="missbadge">—</span>';
+  return `<span class="docbadge">${s ? `<span class="sentb">${s}/${n} sent${m ? '' : ' ✓'}</span>` : ''}${m ? `<span class="missbadge on">${m} missing</span>` : ''}</span>`;
+}
+const lettersFor = (appId) => state.letters.filter(l => l.applicationId === appId);
+const recName = (id) => (state.recommenders.find(r => r.id === id) || {}).name || 'Someone';
+
+/** A short, honest sentence about what this application needs next. */
+function nextAction(app) {
+  if (!OPEN_STATUSES.has(app.status)) return null;
+  const miss = missingCount(app);
+  const n = app.deadline ? daysUntil(app.deadline) : null;
+  if (app.status === 'planned') return 'Not started yet';
+  if (n !== null && n < 0 && app.status !== 'submitted' && app.status !== 'interview') return 'Deadline has passed';
+  if (miss > 0) {
+    const names = docsOf(app).filter(d => d.status === 'missing').map(d => d.name);
+    return `${miss} document${miss===1?'':'s'} missing — ${names.slice(0,2).join(', ')}${names.length>2?', …':''}`;
+  }
+  const lts = lettersFor(app.id);
+  const pending = lts.filter(l => l.status === 'asked' || l.status === 'planned').length;
+  if (pending > 0) return `Waiting on ${pending} recommendation letter${pending===1?'':'s'}`;
+  if (app.status === 'inprogress') return 'Ready to submit';
+  if (app.status === 'submitted') return 'Awaiting a response';
+  if (app.status === 'interview') return 'Prepare for interview';
+  if (app.status === 'waitlisted') return 'On the waitlist';
+  return 'On track';
+}
+function recStats(recId) {
+  const lts = state.letters.filter(l => l.recommenderId === recId);
+  const asked = lts.filter(l => l.status !== 'planned').length;
+  const done = lts.filter(l => l.status === 'submitted' || l.status === 'confirmed').length;
+  return { total: lts.length, asked, done, rate: asked ? Math.round(done / asked * 100) : null };
+}
+/** Days since the last email you sent this person, only while their most
+ *  recent reply (if any) is older than that email — once they've answered
+ *  the current one, there's nothing to wait on. */
+function recWaiting(r) {
+  if (!r.lastEmailSentAt) return null;
+  const stillWaiting = !r.lastResponseAt || r.lastResponseAt < r.lastEmailSentAt;
+  return stillWaiting ? -daysUntil(r.lastEmailSentAt) : null;
+}
+function waitChip(days) {
+  if (days === null) return '';
+  const cls = days >= 21 ? 'neg' : days >= 10 ? 'warn' : '';
+  return `<span class="chip${cls?' '+cls:''}">waiting ${days}d</span>`;
+}
+
+/* ============================ sheet plumbing ============================ */
+let lastFocus = null;
+const scrim = () => $('#scrim'), sheetEl = () => $('#sheet');
+let lastClickY = 0;
+document.addEventListener('pointerdown', (e) => { lastClickY = e.clientY || (window.innerHeight/2); }, true);
+const framedTall = () => window.innerHeight > ((window.screen && window.screen.height) || 1200) + 60;
+function placeSheet() {
+  const sc = scrim(), sh = sheetEl();
+  if (framedTall()) {
+    const visible = Math.min(640, Math.round(((window.screen && window.screen.height) || 900) * 0.8));
+    sc.style.position = 'absolute'; sc.style.height = document.documentElement.scrollHeight + 'px'; sc.style.alignItems = 'flex-start';
+    sh.style.marginTop = Math.max(8, Math.round(lastClickY - visible * 0.35)) + 'px'; sh.style.maxHeight = visible + 'px';
+  } else {
+    sc.style.position = sc.style.height = sc.style.alignItems = ''; sh.style.marginTop = sh.style.maxHeight = '';
+  }
+}
+let openAttach = null;
+function openSheet(html, wire) {
+  lastFocus = document.activeElement;
+  sheetEl().innerHTML = html;
+  scrim().classList.add('on');
+  document.body.style.overflow = 'hidden';
+  wire && wire(sheetEl());
+  placeSheet();
+  const f = $('[data-autofocus]', sheetEl());
+  if (f) setTimeout(() => f.focus(), 80);
+}
+function sheetError(root, msg, focusSel) {
+  const box = $('#sheet-err', root);
+  if (box) { box.textContent = msg || ''; box.hidden = !msg; }
+  if (msg && focusSel) { const el = $(focusSel, root); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+}
+function closeSheet() {
+  if (openAttach) { try { openAttach.cleanup(false); } catch (e) {} openAttach = null; }
+  scrim().classList.remove('on');
+  document.body.style.overflow = '';
+  const sc = scrim(), sh = sheetEl();
+  sc.style.position = sc.style.height = sc.style.alignItems = ''; sh.style.marginTop = sh.style.maxHeight = '';
+  setTimeout(() => { if (!scrim().classList.contains('on')) sheetEl().innerHTML = ''; }, 200);
+  if (lastFocus && lastFocus.isConnected) lastFocus.focus();
+}
+const closeIcon = `<button class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+const errSlot = `<div class="sheet-bd" style="padding-top:0"><p class="err" id="sheet-err" hidden></p></div>`;
+
+/* ============================ checklist field (shared) ============================ */
+function checklistField(root, initial) {
+  const docs = (initial || []).map(d => ({ ...d }));
+  const ctl = { docs, cleanup: () => {} };
+  const added = [], dropped = [];
+  const list = $('#chkwrap', root);
+  const draw = (popId) => {
+    const nSent = docs.filter(d => d.status === 'provided').length, nNeed = docs.filter(d => d.status !== 'waived' && (!d.optional || d.status === 'provided')).length;
+    const cc = $('#chkcount', root);
+    if (cc) cc.textContent = nNeed ? `· ${nSent} of ${nNeed} sent` : '';
+    list.innerHTML = docs.map(d => `<div class="checkrow" data-status="${d.status}" data-optional="${!!d.optional}" data-doc="${d.id}">
+      <button type="button" class="cx${d.id === popId && d.status === 'provided' ? ' pop' : ''}" data-cktoggle="${d.id}" aria-label="${d.status === 'provided' ? 'Sent' : d.status === 'waived' ? 'Waived' : 'Not sent'} — tap to change"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+      <span class="cnm"><b>${esc(d.name)}</b><span>${d.status === 'provided' ? (d.file ? esc(d.file.name) : 'sent') : d.status === 'waived' ? 'waived' : d.optional ? 'optional' : 'missing'}</span></span>
+      ${d.file && !fileHere(d.file) ? `<span class="docthumb" title="Attached on another device — open it there to view">${ICON_PDF}</span>`
+        : d.file ? `<button type="button" class="docthumb" data-ckview="${d.id}" title="View">${d.file.type && d.file.type.startsWith('image/') ? `<img src="${assetUrl(d.file.id)}" alt="">` : ICON_PDF}</button>`
+        : `<button type="button" class="iconbtn" data-ckattach="${d.id}" title="Attach a file" ${!ASSETS?'disabled':''}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}
+      <button type="button" class="iconbtn" data-ckrm="${d.id}" aria-label="Remove item"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      ${d.guidance ? `<details class="docguide"><summary>Requirements &amp; format</summary><p>${esc(d.guidance)}</p>${/^https?:\/\//i.test(d.guidanceSource || '') ? `<a href="${esc(d.guidanceSource)}" target="_blank" rel="noopener noreferrer">University guidance ↗</a>` : ''}${d.guidanceCheckedAt ? ` · checked ${esc(d.guidanceCheckedAt)}` : ''}</details>` : ''}
+    </div>`).join('');
+  };
+  draw();
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file'; fileInput.accept = 'image/*,application/pdf'; fileInput.hidden = true;
+  let pendingFor = null;
+  root.appendChild(fileInput);
+  list.addEventListener('click', async (e) => {
+    const tg = e.target.closest('[data-cktoggle]');
+    if (tg) {
+      const d = docs.find(x => x.id === tg.dataset.cktoggle);
+      // missing -> sent (ticked) -> waived -> missing
+      d.status = d.status === 'missing' ? 'provided' : d.status === 'provided' ? 'waived' : 'missing';
+      draw(d.id); return;
+    }
+    const vw = e.target.closest('[data-ckview]');
+    if (vw) { const d = docs.find(x => x.id === vw.dataset.ckview); if (d && d.file) openDocViewer(root, d.file); return; }
+    const rm = e.target.closest('[data-ckrm]');
+    if (rm) { docs.splice(docs.findIndex(x => x.id === rm.dataset.ckrm), 1); draw(); return; }
+    const at = e.target.closest('[data-ckattach]');
+    if (at) { if (!ASSETS) return; pendingFor = at.dataset.ckattach; fileInput.click(); return; }
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0]; fileInput.value = '';
+    if (!file || !pendingFor) return;
+    const d = docs.find(x => x.id === pendingFor);
+    try {
+      const { blob, type, name } = await prepareFile(file);
+      const res = await ASSETS.upload(blob, { type });
+      if (d.file) dropped.push(d.file.id);
+      d.file = { id: res.id, name, type: res.contentType, size: res.sizeBytes };
+      d.status = 'provided';
+      added.push(res.id);
+      sheetError(root, '');
+      draw(d.id);
+    } catch (err) { sheetError(root, assetMessage(err && err.code, file.name)); }
+  });
+  $('#chkadd', root).addEventListener('click', () => {
+    const v = $('#chkaddinp', root).value.trim();
+    if (!v) return;
+    docs.push({ id: uid(), name: v, status: 'missing', file: null });
+    $('#chkaddinp', root).value = ''; draw();
+  });
+  $('#chkaddinp', root).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#chkadd', root).click(); } });
+  ctl.cleanup = (saved) => {
+    (saved ? dropped : added).forEach(id => { try { ASSETS.delete(id).catch(() => {}); } catch (e) {} });
+    if (saved) { const kept = new Set(docs.filter(d=>d.file).map(d=>d.file.id));
+      // any file that was on the original record but is no longer referenced gets removed too
+      (initial || []).forEach(d0 => { if (d0.file && !kept.has(d0.file.id)) { try { ASSETS.delete(d0.file.id).catch(()=>{}); } catch(e){} } });
+    }
+    added.length = 0; dropped.length = 0;
+    if (openAttach === ctl) openAttach = null;
+  };
+  openAttach = ctl;
+  return ctl;
+}
+const checklistFieldHTML = `
+  <div class="fld"><label>Documents <span id="chkcount" style="color:var(--pos);text-transform:none;letter-spacing:0"></span></label>
+    <div class="checklist" id="chkwrap"></div>
+    <div style="display:flex;gap:7px">
+      <input id="chkaddinp" class="inp" type="text" placeholder="Add a document…" style="flex:1">
+      <button type="button" class="btn" id="chkadd" style="padding:10px 14px">Add</button>
+    </div>
+    <p class="hint">Open “Requirements &amp; format” under a document for university-specific guidance and its source. Tap the box to mark a document as sent; tap again to waive it, and once more to put it back to missing. Attach the file itself with the + button, and tap its thumbnail to view it. Photos and PDFs, 20&nbsp;MB each.</p></div>`;
+
+/* ============================ views ============================ */
+const I_INFO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>';
+const I_WARN = '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>';
+
+function statusChip(status) {
+  const col = STATUSCOL[status] || '';
+  return `<span class="chip${col ? ' ' + col : ''}">${esc(STATUSNAME[status] || status)}</span>`;
+}
+
+function schedulePanel() {
+  const items = state.schedule || [];
+  if (!items.length) return '';
+  const timeAgo = (iso8601) => { const then = new Date(iso8601), mins = Math.round((Date.now()-then)/60000);
+    if (mins < 60) return mins <= 1 ? 'just now' : `${mins} min ago`;
+    const h = Math.round(mins/60); if (h < 48) return `${h}h ago`; return `${Math.round(h/24)}d ago`; };
+  return `<section class="panel">
+    <div class="panel-hd"><h2>Scheduled reminders</h2><span class="sub">set up outside the app</span></div>
+    <div class="scroller"><table class="tbl" style="width:100%">
+      <thead><tr><th>Reminder</th><th>When</th><th>To</th><th>Last sent</th></tr></thead>
+      <tbody>${items.map(it => `<tr>
+        <td><b>${esc(it.label)}</b></td><td style="color:var(--ink-3)">${esc(it.when)}</td><td style="color:var(--ink-3)">${esc(it.to||'')}</td>
+        <td>${it.lastSentAt ? `<span class="num" title="${esc(it.lastSentAt)}">${timeAgo(it.lastSentAt)}</span>` : '<span style="color:var(--ink-3)">not sent yet</span>'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    <div class="panel-hd" style="border-bottom:none;border-top:1px solid var(--line)"><span class="dl" style="font-size:11.5px;color:var(--ink-3)">Runs from Claude Code on your Mac, not from this page.</span></div>
+  </section>`;
+}
+
+function viewDash() {
+  const apps = state.apps.filter(a => OPEN_STATUSES.has(a.status));
+  const withDeadline = apps.filter(a => a.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
+  const nearest = withDeadline[0];
+  const totalMissing = state.apps.reduce((a,x) => a + missingCount(x), 0);
+  const totalSent = state.apps.reduce((a,x) => a + sentCount(x), 0);
+  const totalNeeded = state.apps.reduce((a,x) => a + neededCount(x), 0);
+  const lettersPending = state.letters.filter(l => l.status === 'asked' || l.status === 'planned').length;
+  const accepted = state.apps.filter(a => a.status === 'accepted').length;
+
+  const upcoming = withDeadline.slice(0, 8);
+
+  const recRows = state.recommenders.map(r => ({ r, s: recStats(r.id) })).filter(x => x.s.total > 0)
+    .sort((a,b) => (b.s.rate||0) - (a.s.rate||0)).slice(0,6);
+
+  return { html: `
+    ${schedulePanel()}
+    <section class="hero">
+      <div class="hero-top">
+        <p class="hero-fig">${apps.length
+          ? (nearest ? `The nearest deadline is <b>${esc(nearest.school)}</b>, in <b>${daysUntil(nearest.deadline)} day${daysUntil(nearest.deadline)===1?'':'s'}</b>.${nearest.deadlineConfirmed===false?' <span style="color:var(--warn)" title="Not yet officially confirmed">⚠ not yet confirmed</span>':''}`
+                     : `${apps.length} application${apps.length===1?'':'s'} open, none with a deadline set yet.`)
+          : `No applications yet — add the first one to get started.`}</p>
+      </div>
+      <div class="tiles five">
+        <div class="tile"><b>${apps.length}</b><span class="cap">Open applications</span></div>
+        <div class="tile${totalSent?' pos':''}"><b>${totalSent}${totalNeeded ? `<span style="font-size:13px;color:var(--ink-3);font-weight:500">/${totalNeeded}</span>` : ''}</b><span class="cap">Documents sent</span>
+          ${totalNeeded ? `<span class="bar"><i style="width:${(totalSent / totalNeeded * 100).toFixed(1)}%"></i></span>` : ''}</div>
+        <div class="tile${totalMissing?' neg':''}"><b>${totalMissing}</b><span class="cap">Missing documents</span></div>
+        <div class="tile${lettersPending?' warn':''}"><b>${lettersPending}</b><span class="cap">Letters pending</span></div>
+        <div class="tile"><b>${accepted}</b><span class="cap">Accepted</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd"><h2>Upcoming deadlines</h2><span class="sub">soonest first</span></div>
+      ${upcoming.length ? `<div class="applist">${upcoming.map(a => {
+        const dl = deadlineLabel(a.deadline);
+        return `<button type="button" class="approw" data-openapp="${a.id}">
+          <span class="nm"><b>${esc(a.school)}</b><span>${esc(a.program || '')}</span>${rowChips(a, false)}</span>
+          ${docBadge(a)}
+          <span class="dl2 ${dl.cls}"><b>${deadlineWarn(a)}${esc(dl.text)}${deadlineTimeHint(a)}</b></span>
+          ${statusChip(a.status)}
+        </button>`;
+      }).join('')}</div>` : `<div class="empty"><h3>Nothing due yet</h3><p>Deadlines you set on an application will line up here, soonest first.</p></div>`}
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">response rate</span></div>
+      ${recRows.length ? `<div class="applist">${recRows.map(({r,s}) => `<div class="recrow">
+        <span class="nm"><b>${esc(r.name)}</b><span>${s.done} of ${s.asked} responded${s.total>s.asked ? `, ${s.total-s.asked} not yet asked`:''}${waitChip(recWaiting(r)) ? ' · ' + waitChip(recWaiting(r)) : ''}</span></span>
+        <div class="ratebar"><i style="width:${s.rate||0}%"></i></div>
+        <span class="num" style="font-size:13px">${s.rate===null?'—':s.rate+'%'}</span>
+      </div>`).join('')}</div>` : `<div class="empty" style="padding:24px 18px"><p>Add a recommender and ask for a letter to see response rates here.</p></div>`}
+    </section>` };
+}
+
+// A proposal is counted here only when the programme asks for a substantial
+// research project as a separate application document. Statements of purpose
+// and short descriptions of research interests are deliberately excluded.
+const PROPOSAL_REQUIREMENTS = {
+  copenhagen: {label:'Research project · confirm call limits',detail:'Prepare aims, questions, literature, data, theory and methods from the shared proposal. The advertised vacancy governs length and format.',source:'https://socialsciences.ku.dk/phd/how-to-obtain-a-phd-scholarship/financing-and-types-of-phd-scholarships/'},
+  iheid: { label: 'Research proposal · 3 pages', detail: 'A thesis proposal is required with the application. For Economics, the 2026–27 guide asks for the question, relevant literature, contribution, research steps, identification strategy and data sources; maximum 3 pages excluding references.', source: 'https://www.graduateinstitute.ch/sites/internet/files/2025-12/Thesis-Proposal-Guidelines-2026-2027.pdf' },
+  nus: { label: 'Research proposal · at least 2 A4 pages', detail: 'NUS Faculty of Arts & Social Sciences lists a research proposal of at least two A4 pages among the application uploads. Some departments instead request a statement of purpose; the Economics programme page does not publish such an exception, so prepare the proposal and follow any format shown in the application portal.', source: 'https://fass.nus.edu.sg/graduate/research/application-information/' },
+  sciencespo: { label: 'Research project · 5,000 words', detail: 'A doctoral research project of up to 5,000 words (references excluded) is required, plus a separate two-page project summary.', source: 'https://www.sciencespo.fr/ecole-recherche/en/admissions/phd/' },
+  cambridge: { label: 'Research proposal · upload', detail: 'The PhD in Economics application requires a research-proposal document upload, in addition to a short research summary and project title. The course page does not specify a proposal word limit.', source: 'https://www.postgraduate.study.cam.ac.uk/courses/directory/ececpdpec/apply' },
+  oxford: { label: 'Research proposal · 1,500 words', detail: 'A detailed research outline is required, covering background, method, expected results and contribution; maximum 1,500 words excluding the bibliography.', source: 'https://www.ox.ac.uk/admissions/graduate/courses/dphil-economics' },
+  nhh: { label: 'Research proposal · 2,000–4,000 words', detail: 'NHH requires a tentative proposal of 2,000–4,000 words, describing aims, research questions and motivation. It is separate from the 250–300-word statement of purpose.', source: 'https://www.nhh.no/en/study-programmes/phd-programme-at-nhh/admission/' },
+  pse: { label: 'Supervisor-first proposal · 4–8 pages', detail: 'For the Paris 1 doctoral route, candidates first send a 4–8-page research project directly to a prospective supervisor. This precedes the institutional application; the exact route depends on the supervisor’s institution.', source: 'https://ed-economie.pantheonsorbonne.fr/inscriptions/modalites-de-candidature-en-doctorat', supervisorFirst: true },
+};
+let showDetailedProposalsOnly = false;
+let showGreRequiredOnly = false;
+/* Whether the GRE is mandatory for this applicant, set per application.
+   Only "required" and "recommended" get a badge on the row. */
+const GRE_OPTIONS = [['', 'Not recorded'], ['required', 'Required'], ['recommended', 'Recommended'], ['optional', 'Optional'], ['not-used', 'Not used']];
+function greChip(a) {
+  if (a.greRequirement === 'required') return '<span class="gre-chip">GRE required</span>';
+  if (a.greRequirement === 'recommended') return '<span class="gre-chip rec">GRE recommended</span>';
+  return '';
+}
+function rowChips(a, withProposal) {
+  const chips = greChip(a) + (withProposal ? proposalChip(a) : '');
+  return chips ? `<span class="row-chips">${chips}</span>` : '';
+}
+function proposalChip(a) {
+  const p = PROPOSAL_REQUIREMENTS[a.id];
+  return p ? `<span class="proposal-chip${p.supervisorFirst ? ' supervisor' : ''}">${esc(p.label)}</span>` : '';
+}
+function viewApps() {
+  const allRows = state.apps.slice().sort((a,b) => {
+    const da = a.status === 'deferred', db = b.status === 'deferred';
+    if (da !== db) return da ? 1 : -1;
+    const oa = OPEN_STATUSES.has(a.status), ob = OPEN_STATUSES.has(b.status);
+    if (oa !== ob) return oa ? -1 : 1;
+    return (a.deadline||'9999').localeCompare(b.deadline||'9999');
+  });
+  const proposalCount = allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst).length;
+  const greCount = allRows.filter(a => a.greRequirement === 'required' && OPEN_STATUSES.has(a.status)).length;
+  const rows = (showDetailedProposalsOnly ? allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst) : allRows)
+    .filter(a => !showGreRequiredOnly || (a.greRequirement === 'required' && OPEN_STATUSES.has(a.status)));
+  return { html: `
+    <section class="panel">
+      <div class="panel-hd"><h2>Applications</h2><span class="sub">${allRows.filter(a => a.status !== 'deferred').length} this round${allRows.some(a => a.status === 'deferred') ? ` · ${allRows.filter(a => a.status === 'deferred').length} set aside` : ''}</span></div>
+      <div class="proposal-tools"><button type="button" class="btn ${showDetailedProposalsOnly ? 'pri' : ''}" data-proposal-filter aria-pressed="${showDetailedProposalsOnly}">${showDetailedProposalsOnly ? 'Show all applications' : `Detailed proposals (${proposalCount})`}</button><button type="button" class="btn ${showGreRequiredOnly ? 'pri' : ''}" data-gre-filter aria-pressed="${showGreRequiredOnly}">${showGreRequiredOnly ? 'Show all applications' : `GRE required (${greCount})`}</button><p class="hint">Paris 1/PSE needs a separate supervisor-first proposal. Schools set aside for the next cycle stay at the bottom of the list with their notes and documents. Open one to bring it back this round.</p></div>
+      ${rows.length ? `<div class="applist">${rows.map((a, i) => {
+        const dl = deadlineLabel(a.deadline);
+        const off = a.status === 'deferred';
+        const firstOff = off && !rows.slice(0, i).some(x => x.status === 'deferred');
+        return `${firstOff ? `<div class="applist-sub">NOT APPLYING THIS ROUND · ${rows.filter(x => x.status === 'deferred').length}</div>` : ''}<button type="button" class="approw${off ? ' off' : ''}${PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst ? ' proposal-row' : ''}" data-openapp="${a.id}">
+          <span class="nm"><b>${esc(a.school)}</b><span>${esc(a.program || '')}${a.priority ? ' · priority ' + a.priority : ''}${a.admissionProcess ? ' · selection timeline' : ''}</span>${rowChips(a, true)}</span>
+          ${docBadge(a)}
+          <span class="dl2 ${dl.cls}"><b>${deadlineWarn(a)}${esc(dl.text)}${deadlineTimeHint(a)}</b></span>
+          ${statusChip(a.status)}
+        </button>`;
+      }).join('')}</div>` : `<div class="empty"><h3>No applications yet</h3><p>Add the schools and programs you're applying to — deadlines, documents and letters all live under each one.</p>
+        <button class="btn pri" id="dash-add" style="flex:none">New application</button></div>`}
+    </section>` };
+}
+
+/* Preparation targets are planning recommendations, not university deadlines.
+   They follow the app's editable deadline and document checklist. When a
+   deadline is close, spread unfinished stages over the time still available. */
+let selectedPrepAppId = '';
+let selectedPrepKind = '';
+let selectedPrepSharedKey = '';
+let selectedPrepWeek = '';
+let ganttShowAll = false;
+let ganttZoom = 'compact';
+const PREP_KIND_ORDER = { Requirements: 0, Proposal: 1, Portfolio: 2, References: 3, Statement: 4, Summary: 5, 'Writing sample': 6, CV: 7, Records: 8, Submission: 9 };
+const PREP_HOURS = {
+  'Audit the application requirements': [0.5,0.5],
+  'Define the question and fit': [0.5,0.5], 'Build the evidence and outline': [1,1],
+  'Write the full first draft': [1.5,2], 'Get critical feedback': [1,1], 'Lock the tailored proposal': [0.5,1],
+  'Outline the statement': [1,1], 'Draft the statement': [2,3], 'Revise the statement': [1,1], 'Finalize the statement': [1,1],
+  'Draft the short research summary': [1,1], 'Finalize the short summary': [0.5,1],
+  'Choose the writing sample': [0.5,0.5], 'Polish the writing sample': [0.5,1],
+  'Update the academic CV': [0.5,1], 'Finalize the CV': [0.5,1], 'Request academic records': [1,2],
+  'Open the portal and inspect every field': [0.5,0.5], 'Upload and cross-check the file': [1,1], 'Submit with a three-day buffer': [0.5,0.5],
+};
+const PRIORITY_STATEMENTS = new Set(['nus','smu','uzh']);
+const PRIORITY_STATEMENT_HOURS = { 'Outline the statement': [2,2], 'Draft the statement': [4,4], 'Revise the statement': [2,2], 'Finalize the statement': [2,2] };
+const prepActive = (a) => a.status === 'planned' || a.status === 'inprogress';
+const prepMissing = (a, pattern) => docsOf(a).some(d => d.status === 'missing' && !d.optional && pattern.test(d.name));
+const prepAddDays = (dateISO, n) => { const d = parseISO(dateISO); d.setDate(d.getDate() + n); return iso(d); };
+const prepWeekCap = (weekDate, weeklyHours) => weekDate < TODAY_ISO ? weeklyHours * Math.max(0, daysUntil(prepAddDays(weekDate, 7))) / 7 : weeklyHours;
+function prepTarget(deadline, offset, lead) {
+  const left = daysUntil(deadline);
+  if (left >= lead) return prepAddDays(deadline, -offset);
+  const room = Math.max(0, left - 3);
+  return prepAddDays(TODAY_ISO, Math.round(room * (lead - offset) / lead));
+}
+function prepTasks(a) {
+  if (!a.deadline || daysUntil(a.deadline) < 0) return [];
+  const tasks = [];
+  const add = (kind, offset, lead, title, detail) => {
+    let hours = PREP_HOURS[title] || [1,2];
+    if (kind === 'Statement' && PRIORITY_STATEMENTS.has(a.id)) hours = PRIORITY_STATEMENT_HOURS[title];
+    if (kind === 'Proposal' && ['sciencespo','nhh'].includes(a.id)) hours = hours.map(n => n * 1.5);
+    if (kind === 'Proposal' && a.id === 'nus') hours = hours.map(n => n * 2);
+    tasks.push({ kind, date: prepTarget(a.deadline, offset, lead), title, detail, hours, app: a });
+  };
+  add('Requirements', 70, 70, 'Audit the application requirements', 'Open the programme guidance and portal. Confirm the real deadline, funding deadline, word limits, upload fields and any supervisor-contact rule.');
+  if (PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst && prepMissing(a, /proposal|doctoral thesis project/i)) {
+    add('Proposal', 70, 70, 'Define the question and fit', 'Map the shared research question to this programme, identify suitable faculty and read its specific brief.');
+    add('Proposal', 56, 70, 'Build the evidence and outline', 'Adapt the shared literature, contribution and method to the school’s requirements.');
+    add('Proposal', 42, 70, 'Write the full first draft', 'Make a complete school-specific version from the shared proposal core.');
+    add('Proposal', 28, 70, 'Get critical feedback', 'Check whether the tailored case for fit, novelty and feasibility convinces a critical reader.');
+    add('Proposal', 14, 70, 'Lock the tailored proposal', 'Check claims and references, obey the exact length and format, proofread, and export the final PDF.');
+  }
+  if (prepMissing(a, /statement|motivation letter|letter of motivation|research interests|reasons for applying/i)) {
+    const brief = a.id === 'eui' ? 'Follow EUI’s three-part 1,500-word brief: motivation, past and ongoing research plus intended areas, then advanced economics and mathematics coursework.'
+      : a.id === 'nhh' ? 'Keep the 250–300-word statement of purpose focused on motivation for NHH; the separate 2,000–4,000-word proposal carries the research detail.'
+      : a.id === 'lmu' ? 'Write MGSE’s one-page motivation letter in English: preparation, research interests and faculty fit. No full research proposal is required.'
+      : a.id === 'barcelona' ? 'Prepare BSE’s statement of purpose: ideally one page, maximum 1,000 words, with quantitative preparation, research experience, UPF faculty fit and career goals.'
+      : a.id === 'toronto' ? 'Plan the two-page research statement around your preparation, research interests and why Toronto is a good fit; check the current portal instructions.'
+      : 'Set out your preparation, research direction, reason for this programme and evidence of fit; check its own prompt and limit.';
+    add('Statement', 42, 42, 'Outline the statement', brief);
+    add('Statement', 28, 42, 'Draft the statement', 'Write a concrete account of your work and interests; tailor faculty and programme references rather than copying one generic text.');
+    add('Statement', 14, 42, 'Revise the statement', 'Seek feedback, test each claim against your CV and proposal, and remove vague or unsupported claims.');
+    add('Statement', 7, 42, 'Finalize the statement', 'Proofread the school-specific version and verify the required length, format and upload field.');
+  }
+  if (prepMissing(a, /research summary|two-page abstract/i)) {
+    add('Summary', 28, 28, 'Draft the short research summary', 'Distil the question, significance, approach and expected contribution from the longer proposal.');
+    add('Summary', 10, 28, 'Finalize the short summary', 'Check that it matches the proposal and fits the precise character or page limit.');
+  }
+  if (prepMissing(a, /writing sample|master.s thesis|master.s dissertation|advanced thesis|research paper|written work/i)) {
+    add('Writing sample', 35, 35, 'Choose the writing sample', 'Check whether the cleaned master thesis is suitable and confirm the allowed length, language and excerpt rules.');
+    add('Writing sample', 14, 35, 'Polish the writing sample', 'Adapt the thesis excerpt or format to this school’s rules and check the final PDF.');
+  }
+  if (prepMissing(a, /CV|résumé|resume/i)) {
+    add('CV', 35, 35, 'Update the academic CV', 'Adapt the shared academic CV to this programme, emphasizing the most relevant research, methods and teaching.');
+    add('CV', 14, 35, 'Finalize the CV', 'Check dates, titles, links and any programme-specific page or format limit.');
+  }
+  add('Submission', 14, 14, 'Open the portal and inspect every field', 'Create the application, enter referees early, verify required uploads and funding questions.');
+  add('Submission', 7, 14, 'Upload and cross-check the file', 'Check every PDF opens, filenames are clear, and all answers agree with the documents and programme rules.');
+  add('Submission', 3, 14, 'Submit with a three-day buffer', 'Submit before the deadline where possible; confirm payment, receipts and referee status.');
+  return tasks.sort((x,y) => x.date.localeCompare(y.date) || (PREP_KIND_ORDER[x.kind] || 0) - (PREP_KIND_ORDER[y.kind] || 0));
+}
+function prepSharedTasks(apps) {
+  const tasks = [];
+  const add = (kind, date, title, detail, hours) => tasks.push({ kind, date, title, detail, hours, app: { id: 'shared', school: 'Shared preparation' }, shared: true });
+  if (!apps.length) return tasks;
+  const beforeFirst = days => { const date = prepAddDays(apps[0].deadline, -days); return date < TODAY_ISO ? TODAY_ISO : date; };
+  add('Portfolio', beforeFirst(31), 'Clean the GitHub research portfolio', 'Tidy repositories, descriptions, pinned work, documentation and public links needed for applications.', [8,8]);
+  add('Portfolio', beforeFirst(17), 'Revise the master thesis', 'Bring the thesis and its presentation to application-ready quality; this includes the master writing-sample cleanup.', [20,20]);
+  add('Portfolio', beforeFirst(11), 'Audit the thesis and GitHub links', 'Check the final files and links from an admissions reader’s perspective.', [2,2]);
+  const proposal = apps.map(prepTasks).find(items => items.some(t => t.kind === 'Proposal'));
+  if (proposal) {
+    const stages = proposal.filter(t => t.kind === 'Proposal');
+    const titles = ['Set the common research question', 'Build the shared literature and method', 'Draft the full research core', 'Get substantive feedback on the core', 'Revise the reusable proposal core'];
+    const hours = [[3,4],[5,6],[10,12],[4,5],[3,4]];
+    stages.forEach((stage, i) => add('Proposal', stage.date, titles[i], 'Build one rigorous source draft that can be tailored to each programme’s format and faculty.', hours[i]));
+  }
+  const cv = apps.find(a => prepMissing(a, /CV|résumé|resume/i));
+  if (cv) add('CV', prepTarget(cv.deadline, 42, 42), 'Prepare one master academic CV', 'Update your factual research, methods, teaching and publication record once; tailor emphasis in each application.', [3,4]);
+  const refs = apps.find(a => prepMissing(a, /recommendation|referee|references \(/i));
+  if (refs) add('References', prepTarget(refs.deadline, 49, 49), 'Ask referees once', 'Agree on the school list and deadlines, and give each referee one reusable CV, proposal summary and reference pack.', [1,2]);
+  const records = apps.find(a => prepMissing(a, /transcript|degree|certificate|equivalency/i));
+  if (records) add('Records', prepTarget(records.deadline, 35, 35), 'Collect academic records once', 'Gather transcripts, degree evidence and any required translation; check school-specific upload rules at submission.', [1,2]);
+  return tasks.sort((a,b) => a.date.localeCompare(b.date));
+}
+function prepDateHTML(date) {
+  const isNow = date <= TODAY_ISO;
+  return `<span class="prep-date${isNow ? ' today' : ''}" title="${esc(dstamp(date))}">${isNow ? 'Start now' : esc(dstamp(date))}</span>`;
+}
+function prepItemHTML(t, withSchool) {
+  const schools = t.schools || [t.app.school];
+  const who = schools.length > 2 ? `${schools.slice(0,2).join(' · ')} +${schools.length-2} more` : schools.join(' · ');
+  const sharedKey = t.shared ? t.kind === 'Proposal' ? 'Shared proposal core · one draft' : t.kind === 'Portfolio' ? `Shared · ${t.title}` : `Shared · ${t.kind}` : '';
+  const isSelected = t.shared ? selectedPrepSharedKey === sharedKey
+    : selectedPrepKind === t.kind && (t.appIds ? t.appIds.includes(selectedPrepAppId) : t.app.id === selectedPrepAppId);
+  return `<div class="prep-item${isSelected ? ' prep-selected' : ''}"${isSelected ? ' data-prep-selected="true"' : ''}>${prepDateHTML(t.date)}<div><span class="eyebrow">${esc(t.kind)}${withSchool ? ` · ${esc(who)}` : ''}</span><b>${esc(t.title)}</b><p>${esc(t.detail)}</p><span class="prep-effort">${t.hours.map(prepHours).join('–')} h total for this step${t.kind === 'Proposal' && !t.shared ? ' · school-specific tailoring' : ''}</span></div></div>`;
+}
+function prepDocForKind(a, kind) {
+  const patterns = {
+    Proposal: /proposal|doctoral thesis project/i,
+    Statement: /statement|motivation letter|letter of motivation|research interests|reasons for applying/i,
+    Summary: /research summary|two-page abstract/i,
+    'Writing sample': /writing sample|master.s thesis|master.s dissertation|advanced thesis|research paper|written work/i,
+    References: /recommendation|referee|references \(/i,
+    Tests: /GRE|GMAT|TOEFL|IELTS|English (test|certificate|proficiency)/i,
+    CV: /CV|résumé|resume/i,
+    Records: /transcript|degree|certificate|equivalency/i,
+    Submission: /online application|application form|Studielink/i,
+  };
+  return docsOf(a).find(d => patterns[kind] && patterns[kind].test(d.name));
+}
+function prepGanttHTML(apps) {
+  if (!apps.length) return `<p class="prep-note">Add a future application deadline to see the chronological view.</p>`;
+  const shown = ganttShowAll ? apps : apps.slice(0,8);
+  const dayPx = ganttZoom === 'detail' ? 13 : 7;
+  const today = parseISO(TODAY_ISO);
+  const start = prepAddDays(TODAY_ISO, -((today.getDay() + 6) % 7));
+  const end = prepAddDays(shown[shown.length-1].deadline, 14);
+  const index = date => daysUntil(date) - daysUntil(start);
+  const span = Math.max(49, index(end) + 1);
+  const trackWidth = span * dayPx;
+  const months = [];
+  const month = new Date(today.getFullYear(), today.getMonth(), 1);
+  while (iso(month) <= end) {
+    months.push(`<span class="gantt-month" style="left:${Math.max(0,index(iso(month))*dayPx)}px">${MON3[month.getMonth()]} ${month.getFullYear()}</span>`);
+    month.setMonth(month.getMonth()+1);
+  }
+  const ticks = [];
+  for (let n = 0; n < span; n += ganttZoom === 'detail' ? 7 : 14)
+    ticks.push(`<span class="gantt-week" style="left:${n*dayPx+4}px">${esc(dstamp(prepAddDays(start,n)))}</span>`);
+  const todayLine = `<span class="gantt-today" style="left:${index(TODAY_ISO)*dayPx}px"></span>`;
+  const {testDate:greDate, retakeDate} = GREPlanning.plan(cfg());
+  const retakeLine = retakeDate && retakeDate >= start && retakeDate <= end ? `<span class="gantt-gre retake" style="left:${index(retakeDate)*dayPx}px"></span>` : '';
+  const greLine = greDate >= start && greDate <= end ? `<span class="gantt-gre" style="left:${index(greDate)*dayPx}px"></span>` : '';
+  const weekly = prepWeeklyLoad(apps);
+  const sharedBounds = label => {
+    const used = weekly.filter(w => (w.entries.get(label)?.[1] || 0) > 0);
+    return used.length ? { first: used[0].date, last: used[used.length-1].date, hours: used.reduce((n,w) => n + w.entries.get(label)[1], 0) } : null;
+  };
+  const sharedRow = (heading, subtitle, definitions, target = 'shared') => {
+    const bands = definitions.map(([key,name,kind]) => ({ key, name, kind, bounds: sharedBounds(key) })).filter(b => b.bounds);
+    if (!bands.length) return '';
+    return `<div class="gantt-row shared" style="height:${29+bands.length*22}px"><button type="button" class="gantt-label" data-prep-shared="${target}" title="Open ${esc(heading)} details"><b>${esc(heading)}</b><small>${esc(subtitle)}</small></button><div class="gantt-track">${todayLine}${greLine}${retakeLine}${bands.map((b,i) => {
+      const left = index(b.bounds.first) * dayPx;
+      const width = Math.max(24, (index(prepAddDays(b.bounds.last,7)) - index(b.bounds.first)) * dayPx);
+      const title = `${b.name}: ${dstamp(b.bounds.first)}–${dstamp(prepAddDays(b.bounds.last,6))} · ${prepHours(b.bounds.hours)} h scheduled. Open details.`;
+      return `<button type="button" class="gantt-band${selectedPrepSharedKey === b.key ? ' selected' : ''}" data-prep-shared="${target}" data-shared-key="${esc(b.key)}" data-kind="${esc(b.kind)}" style="left:${left}px;top:${27+i*22}px;width:${width}px" title="${esc(title)}" aria-label="${esc(title)}">${width >= 72 ? esc(b.name) : ''}</button>`;
+    }).join('')}</div></div>`;
+  };
+  const portfolio = prepSharedTasks(apps).filter(t => t.kind === 'Portfolio');
+  const sharedRows = [
+    sharedRow('GRE preparation', greDate ? `10 h/week · test ${dstamp(greDate)}` : 'Test date not set', [['GRE preparation · 10 h/week until test','Study','GRE']], 'workload'),
+    sharedRow('Research proposal core', 'one reusable draft', [['Shared proposal core · one draft','Research core','Proposal']]),
+    sharedRow('GitHub & master thesis', '30 h once', portfolio.map(t => [`Shared · ${t.title}`, t.title.replace(/^Clean the |^Revise the |^Audit the /,''), 'Portfolio'])),
+    sharedRow('Other shared materials', 'prepared once', ['CV','References','Records'].map(kind => [`Shared · ${kind}`,kind,kind])),
+  ].join('');
+  const rows = shown.map(a => {
+    const groups = new Map();
+    prepTasks(a).filter(t => t.kind !== 'Requirements').forEach(t => {
+      if (!groups.has(t.kind)) groups.set(t.kind, []);
+      groups.get(t.kind).push(t);
+    });
+    const bands = [...groups].sort((x,y) => (PREP_KIND_ORDER[x[0]] || 0) - (PREP_KIND_ORDER[y[0]] || 0));
+    const height = 29 + bands.length * 22;
+    const deadlineX = index(a.deadline) * dayPx;
+    return `<div class="gantt-row" style="height:${height}px">
+      <button type="button" class="gantt-label" data-openapp="${esc(a.id)}" title="Open ${esc(a.school)} application"><b>${esc(a.school)}</b><small>${esc(dstamp(a.deadline))} · ${daysUntil(a.deadline)}d left${a.deadlineConfirmed === false ? ' ⚠' : ''}</small></button>
+      <div class="gantt-track">${todayLine}${greLine}${retakeLine}<span class="gantt-deadline${a.deadlineConfirmed === false ? ' estimated' : ''}" style="left:${deadlineX}px"><span>Deadline</span></span>
+        ${bands.map(([kind,items],i) => {
+          const left = index(items[0].date) * dayPx;
+          const width = Math.max(28,(index(items[items.length-1].date)-index(items[0].date)+1)*dayPx);
+          const low = items.reduce((n,t)=>n+t.hours[0],0), high = items.reduce((n,t)=>n+t.hours[1],0);
+          const title = `${a.school} · ${kind}: ${dstamp(items[0].date)}–${dstamp(items[items.length-1].date)} · ${low}–${high} h total. Select for steps and links.`;
+          return `<button type="button" class="gantt-band${selectedPrepAppId === a.id && selectedPrepKind === kind ? ' selected' : ''}" data-prep-band="${esc(a.id)}" data-kind="${esc(kind)}" style="left:${left}px;top:${27+i*22}px;width:${width}px" title="${esc(title)}" aria-label="${esc(title)}">${width >= 72 ? esc(kind) : ''}</button>`;
+        }).join('')}
+      </div></div>`;
+  }).join('');
+  const undated = state.apps.filter(a => prepActive(a) && !a.deadline);
+  return `<div class="gantt-tools"><button class="btn${ganttShowAll ? ' pri' : ''}" type="button" data-gantt-scope aria-pressed="${ganttShowAll}">${ganttShowAll ? 'Show nearest 8' : `Show all ${apps.length}`}</button>
+      <button class="btn" type="button" data-gantt-zoom>${ganttZoom === 'detail' ? 'Compact scale' : 'Weekly detail'}</button><span class="hint">Scroll sideways to see later dates. Tap a bar for its steps and links.</span></div>
+    <div class="gantt-scroll" role="region" aria-label="Interactive application preparation timeline" tabindex="0"><div class="gantt-board" style="--track-width:${trackWidth}px;--week-width:${7*dayPx}px">
+      <div class="gantt-head"><div class="gantt-label">Shared work + applications</div><div class="gantt-track">${months.join('')}${ticks.join('')}${todayLine}${greLine}${retakeLine}<span class="gantt-today-label" style="left:${index(TODAY_ISO)*dayPx}px">Today</span>${greLine ? `<span class="gantt-gre-label" style="left:${index(greDate)*dayPx}px">GRE</span>` : ''}${retakeLine ? `<span class="gantt-gre-label retake" style="left:${index(retakeDate)*dayPx}px">Optional retake</span>` : ''}</div></div>${sharedRows}${rows}
+    </div></div>
+    <div class="gantt-legend"><span><i class="proposal"></i> Proposal</span><span><i class="statement"></i> Statement</span><span><i class="support"></i> References</span><span><i class="writing"></i> Summary / writing sample</span><span><i class="records"></i> Tests / records</span><span><i class="cv"></i> CV</span><span><i class="portfolio"></i> Portfolio</span><span><i class="gre"></i> GRE prep</span><span><i class="submit"></i> Submission</span><span><i class="today"></i> Today</span><span>Top rows = shared work counted once</span><span>Dashed purple line = GRE</span><span>Dotted amber line = optional retake</span><span>Dashed deadline = estimate</span></div>
+    ${undated.length ? `<p class="prep-note">Not plotted without a deadline: ${undated.map(a=>esc(a.school)).join(', ')}. Select one in the timetable below to see what to prepare now.</p>` : ''}`;
+}
+function prepWeeklyLoad(apps) {
+  if (!apps.length) return [];
+  const monday = date => prepAddDays(date, -((parseISO(date).getDay() + 6) % 7));
+  const weeks = [];
+  for (let date = monday(TODAY_ISO), last = apps[apps.length-1].deadline; date <= last; date = prepAddDays(date, 7))
+    weeks.push({ date, low: 0, high: 0, entries: new Map() });
+  weeks.unallocated = [];
+  const put = (week, label, low, high) => {
+    week.low += low; week.high += high;
+    const entry = week.entries.get(label) || [0,0];
+    entry[0] += low; entry[1] += high; week.entries.set(label, entry);
+  };
+  const greDate = cfg().greDate;
+  if (greDate && greDate >= TODAY_ISO) {
+    for (let day = TODAY_ISO; day < greDate && day <= apps[apps.length-1].deadline; day = prepAddDays(day, 1))
+      put(weeks.find(w => w.date === monday(day)), 'GRE preparation · 10 h/week until test', 10/7, 10/7);
+    const examWeek = weeks.find(w => w.date === monday(greDate));
+    if (examWeek) put(examWeek, 'GRE sitting', 4, 4);
+  }
+  const items = [...prepSharedTasks(apps), ...apps.flatMap(prepTasks)].sort((a,b) =>
+    Number(b.shared || false) - Number(a.shared || false) ||
+    (a.shared ? a.date.localeCompare(b.date) : a.app.deadline.localeCompare(b.app.deadline) || a.date.localeCompare(b.date)) ||
+    Number(['nus','smu','uzh'].includes(b.app.id)) - Number(['nus','smu','uzh'].includes(a.app.id)) ||
+    (PREP_KIND_ORDER[a.kind] || 0) - (PREP_KIND_ORDER[b.kind] || 0));
+  const lastStageWeek = new Map();
+  const blockedStage = new Set();
+  const stretchWeeks = new Set();
+  items.forEach(task => {
+    const sequence = `${task.app.id}|${task.kind}`;
+    if (blockedStage.has(sequence)) { weeks.unallocated.push({ task, hours: task.hours }); return; }
+    if (task.title === 'Submit with a three-day buffer' && [...blockedStage].some(key => key.startsWith(`${task.app.id}|`) && key !== sequence)) {
+      weeks.unallocated.push({ task, hours: task.hours });
+      blockedStage.add(sequence);
+      return;
+    }
+    const startFloor = task.kind === 'Submission' ? monday(prepAddDays(task.date, -21)) : weeks[0].date;
+    const documentReady = task.title === 'Submit with a three-day buffer'
+      ? [...lastStageWeek].filter(([key]) => key.startsWith(`${task.app.id}|`) && key !== sequence).map(([,week]) => week)
+      : [];
+    const earliest = [lastStageWeek.get(sequence) || weeks[0].date, startFloor, ...documentReady].sort().at(-1);
+    const deadline = task.shared ? apps[0].deadline : task.app.deadline;
+    const due = monday(prepAddDays(deadline, -3) < TODAY_ISO ? TODAY_ISO : prepAddDays(deadline, -3));
+    const eligible = weeks.filter(w => w.date >= earliest && w.date <= due);
+    if (!eligible.length) { weeks.unallocated.push({ task, hours: task.hours }); blockedStage.add(sequence); return; }
+    const label = task.shared ? task.kind === 'Proposal' ? 'Shared proposal core · one draft' : task.kind === 'Portfolio' ? `Shared · ${task.title}` : `Shared · ${task.kind}` : `${task.app.school} · ${task.kind}`;
+    let remaining = task.hours[1], latest = earliest;
+    while (remaining > 0.00001) {
+      let weeklyCap = 20;
+      let choices = eligible.filter(w => w.high < prepWeekCap(w.date, weeklyCap) - 0.00001);
+      if (!choices.length) {
+        weeklyCap = 25;
+        choices = eligible.filter(w => stretchWeeks.has(w.date) && w.high < prepWeekCap(w.date, weeklyCap) - 0.00001);
+        if (!choices.length && stretchWeeks.size < 2)
+          choices = eligible.filter(w => w.high < prepWeekCap(w.date, weeklyCap) - 0.00001);
+      }
+      if (!choices.length) {
+        weeks.unallocated.push({ task, hours: [remaining * task.hours[0] / task.hours[1], remaining] });
+        blockedStage.add(sequence);
+        break;
+      }
+      const week = task.shared || task.kind === 'Submission' ? choices[0] : choices.reduce((a,b) => a.high / prepWeekCap(a.date, weeklyCap) <= b.high / prepWeekCap(b.date, weeklyCap) ? a : b);
+      const part = Math.min(remaining, prepWeekCap(week.date, weeklyCap) - week.high);
+      put(week, label, part * task.hours[0] / task.hours[1], part);
+      if (week.high > prepWeekCap(week.date, 20) + 0.00001) stretchWeeks.add(week.date);
+      remaining -= part;
+      if (week.date > latest) latest = week.date;
+    }
+    lastStageWeek.set(sequence, latest);
+  });
+  return weeks;
+}
+const prepHours = n => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
+function prepWorkloadHTML(apps) {
+  const weeks = prepWeeklyLoad(apps);
+  const {testDate:greDate, earliest, retakeOn, retakeDate, scoreFrom, scoreTo} = GREPlanning.plan(cfg());
+  const greSetup = `<div class="workload-setup"><label for="prep-gre-date">GRE sitting</label><input class="inp" id="prep-gre-date" type="date" value="${esc(greDate)}"><span class="hint">Your booked test date.</span></div>
+    <div class="workload-setup"><label class="retake-switch"><input type="checkbox" id="prep-gre-retake-on" ${retakeOn && earliest ? 'checked' : ''} ${earliest ? '' : 'disabled'}> Optional GRE retake</label>${retakeDate ? `<input class="inp" id="prep-gre-retake" type="date" min="${esc(earliest)}" value="${esc(retakeDate)}" aria-label="Retake date" aria-describedby="gre-retake-help">` : ''}<span class="hint" id="gre-retake-help">${!earliest ? 'Set your first test date to plan a retake.' : retakeDate ? `Tentative second sitting, shown on the timeline. Earliest: ${esc(dstamp(earliest))}.` : `Off. Tick it to add a tentative second sitting (earliest ${esc(dstamp(earliest))}).`} <a class="linkish" href="https://www.ets.org/gre/test-takers/general-test/register.html" target="_blank" rel="noopener noreferrer">ETS: at least 21 days between attempts ↗</a></span></div>
+    ${retakeDate ? `<p class="prep-note">Optional retake on <b>${esc(dstamp(retakeDate))}</b> · not booked. Official scores are usually available ${esc(dstamp(scoreFrom))}–${esc(dstamp(scoreTo))}; allow additional time for delivery and university processing. <a class="linkish" href="https://www.ets.org/gre/test-takers/general-test/scores.html" target="_blank" rel="noopener noreferrer">ETS score timing ↗</a> Retake preparation hours are not included in the baseline workload.</p>` : ''}`;
+  const warning = apps.some(a => a.id === 'tinbergen' && a.deadline && greDate && prepAddDays(greDate, 8) > a.deadline);
+  if (!weeks.length) return greSetup + `<p class="prep-note">Add a dated application to estimate the weekly workload.</p>`;
+  const peak = Math.max(...weeks.map(w => w.high), 1);
+  const peakWeek = weeks.reduce((a,b) => a.high >= b.high ? a : b);
+  const backlog = weeks.unallocated || [];
+  const backlogHours = backlog.reduce((n,x) => n + x.hours[1], 0);
+  const chosen = weeks.find(w => w.date === selectedPrepWeek) || weeks.find(w => prepAddDays(w.date, 6) >= TODAY_ISO) || weeks[0];
+  selectedPrepWeek = chosen.date;
+  const rows = [...chosen.entries].sort((a,b) => b[1][1] - a[1][1]);
+  return `${greSetup}
+    <div class="workload-peak"><b>Target: 20 h/week · absolute ceiling: 25 h in at most two weeks. Peak scheduled week: ${esc(dstamp(peakWeek.date))} · ${prepHours(peakWeek.low)}–${prepHours(peakWeek.high)} h.</b> ${backlogHours > 0 ? `${prepHours(backlogHours)} h cannot fit before application deadlines under those limits.` : 'All currently estimated work fits before the application deadlines.'}</div>
+    ${warning ? `<div class="workload-warning"><b>GRE timing for Tinbergen:</b> If you need GRE scores for its ${esc(dstamp(apps.find(a => a.id === 'tinbergen').deadline))} first-round deadline, official results from a ${esc(dstamp(greDate))} sitting are expected about ${esc(dstamp(prepAddDays(greDate, 8)))}–${esc(dstamp(prepAddDays(greDate, 10)))}. Tinbergen says provisional results may be submitted when final scores are unavailable; check what its portal will accept before the deadline. <a class="linkish" href="https://www.ets.org/gre/test-takers/general-test/scores.html" target="_blank" rel="noopener noreferrer">ETS score timing ↗</a> · <a class="linkish" href="https://tinbergen.nl/index.php/page/81" target="_blank" rel="noopener noreferrer">Tinbergen application procedure ↗</a></div>` : ''}
+    <div class="workload-weeks" role="group" aria-label="Weekly preparation hours">${weeks.map(w => `<button type="button" class="workload-week${w.date === chosen.date ? ' selected' : ''}${w.high > prepWeekCap(w.date, 25) + 0.00001 ? ' over' : w.high > prepWeekCap(w.date, 20) + 0.00001 ? ' stretch' : ''}" data-workweek="${w.date}" aria-pressed="${w.date === chosen.date}" title="${esc(dstamp(w.date))}: ${prepHours(w.low)}–${prepHours(w.high)} hours"><span class="workload-bar" style="height:${Math.max(4,Math.round(w.high/peak*65))}px"></span><strong>${prepHours(w.low)}–${prepHours(w.high)} h</strong><small>${esc(dstamp(w.date))}</small></button>`).join('')}</div>
+    <div class="workload-detail"><h3>Week of ${esc(dstamp(chosen.date))} · ${prepHours(chosen.low)}–${prepHours(chosen.high)} hours total</h3>${rows.length ? rows.map(([label,hours]) => { const picked = selectedPrepSharedKey === label; return `<div class="workload-row${picked ? ' prep-selected' : ''}"${picked ? ' data-prep-selected="true"' : ''}><span>${esc(label)}</span><b>${prepHours(hours[0])}–${prepHours(hours[1])} h</b></div>`; }).join('') : '<p>No preparation time scheduled this week.</p>'}</div>
+    ${backlog.length ? `<div class="workload-backlog"><h3>Work that does not fit before application deadlines · ${prepHours(backlogHours)} h</h3><p>These hours are not included in the weekly bars. Prioritize applications or move a lower-priority school to a later cycle.</p><ul>${backlog.slice(0,12).map(x => `<li>${esc(x.task.app.school)} · ${esc(x.task.title)} · ${prepHours(x.hours[1])} h · deadline ${esc(dstamp(x.task.shared ? apps[0].deadline : x.task.app.deadline))}</li>`).join('')}</ul>${backlog.length > 12 ? `<p>+ ${backlog.length-12} more affected steps</p>` : ''}</div>` : ''}
+    <p class="prep-note">Finite task budgets, not recurring weekly charges: GRE preparation is 10 h/week until the test and zero afterward. The proposal core, 30 h of GitHub/thesis cleanup, master CV, referee request and academic records are counted once; each application adds tailoring, 1–2 h for its CV and 2 h for submission. Statements receive 5–6 h, or 10 h for Zurich. NHH’s longer proposal receives 6.75–8.25 h of tailoring from the shared proposal core. NUS and SMU are deferred and excluded. The fresco shows suggested milestones; this capacity plan moves work into available weeks before each application deadline. Amber marks one of up to two exceptional 20–25 h weeks. The current partial week is prorated. Undated applications are excluded.</p>`;
+}
+function viewPrepare() {
+  const apps = state.apps.filter(prepActive).sort((a,b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  const dated = apps.filter(a => a.deadline && daysUntil(a.deadline) >= 0);
+  const first = dated[0];
+  const sharedTasks = prepSharedTasks(dated);
+  const allTasks = [...sharedTasks, ...dated.flatMap(prepTasks)].sort((a,b) => a.date.localeCompare(b.date) || (PREP_KIND_ORDER[a.kind] || 0) - (PREP_KIND_ORDER[b.kind] || 0) || (a.app.deadline || '').localeCompare(b.app.deadline || ''));
+  const grouped = new Map();
+  allTasks.forEach(t => { const key = t.date + '|' + t.title;
+    if (!grouped.has(key)) grouped.set(key, { ...t, schools: [], appIds: [] });
+    grouped.get(key).schools.push(t.app.school);
+    grouped.get(key).appIds.push(t.app.id);
+  });
+  const nextTasks = [...grouped.values()].slice(0,10);
+  const selected = apps.find(a => a.id === selectedPrepAppId) || first || apps[0];
+  if (selected) selectedPrepAppId = selected.id;
+  const tasks = selected ? prepTasks(selected) : [];
+  const proposal = selected && PROPOSAL_REQUIREMENTS[selected.id];
+  const focusKind = tasks.some(t => t.kind === selectedPrepKind) ? selectedPrepKind : '';
+  const focusDoc = focusKind && prepDocForKind(selected, focusKind);
+  const focusHasGuide = !!(focusDoc && /^https?:\/\//i.test(focusDoc.guidanceSource || ''));
+  const focusSource = focusHasGuide ? focusDoc.guidanceSource
+    : focusKind === 'Proposal' && proposal ? proposal.source : selected && selected.portalUrl;
+  const visibleTasks = focusKind ? tasks.filter(t => t.kind === focusKind) : tasks;
+  return { html: `
+    <section class="hero prep-hero"><div><span class="eyebrow">Application preparation</span><h2>${first ? `Start with ${esc(first.school)}` : 'Make a preparation plan'}</h2><p>${first ? `The first recorded deadline is ${esc(dstamp(first.deadline))}${first.deadlineConfirmed === false ? ' (estimate)' : ''}. This plan works backward from each deadline and adapts when you change a date or document status.` : 'Add an application deadline to get dated milestones.'}</p></div></section>
+    <div class="prep-grid">
+      <div class="prep-guide"><b>1 · Shared research core</b><p>Develop one rigorous question, literature review, method and main draft. Then tailor it to each school’s brief, faculty and word limit. The shared drafting time is counted once below.</p></div>
+      <div class="prep-guide"><b>2 · Statement or letter</b><p>Allow 5–6 hours where one is required, or 10 for Zurich. Reuse facts, but answer each prompt distinctly.</p></div>
+      <div class="prep-guide"><b>3 · CV, references and file</b><p>Build one master CV, then allow 1–2 hours to adapt it per application. Ask each referee once, register them in the portals, and budget about 2 hours for each submission.</p></div>
+    </div>
+    <section class="panel prep-fresco"><div class="panel-hd"><h2>Chronological fresco</h2><span class="sub">suggested work windows → deadline</span></div>${prepGanttHTML(dated)}</section>
+    <section class="panel" id="prep-shared"><div class="panel-hd"><h2>Shared preparation · counted once</h2><span class="sub">reusable across applications</span></div>${sharedTasks.length ? `<div class="prep-list">${sharedTasks.map(t => prepItemHTML(t, false)).join('')}</div>` : '<p class="prep-note">No shared preparation is currently pending in dated applications.</p>'}</section>
+    <section class="panel" id="prep-workload"><div class="panel-hd"><h2>Cumulative weekly workload</h2><span class="sub">all active dated applications · select a week</span></div>${prepWorkloadHTML(dated)}</section>
+    <section class="panel"><div class="panel-hd"><h2>Next preparation steps</h2><span class="sub">across ${dated.length} dated applications</span></div>
+      ${nextTasks.length ? `<div class="prep-list">${nextTasks.map(t => prepItemHTML(t, true)).join('')}</div>` : `<p class="prep-note">No upcoming dated preparation steps. Add or update an application deadline to build the schedule.</p>`}</section>
+    <section class="panel" id="prep-detail"><div class="panel-hd"><h2>Programme timetable</h2><span class="sub">choose an application</span></div>
+      ${selected ? `<div class="prep-target"><select id="prep-app" class="inp" aria-label="Application to plan">${apps.map(a => `<option value="${esc(a.id)}" ${a.id === selected.id ? 'selected' : ''}>${esc(a.school)}${a.deadline ? ` · ${esc(dstamp(a.deadline))}` : ' · no deadline'}</option>`).join('')}</select><button class="btn" type="button" data-openapp="${esc(selected.id)}">Open application</button></div>
+        <div class="prep-meta">${selected.deadline ? `Working deadline: <b>${esc(dstamp(selected.deadline))}</b>${selected.deadlineConfirmed === false ? ' · ⚠ estimated, verify on the official page' : ''}.` : 'No deadline recorded yet. Set one in this application for dated milestones.'} Dates below are suggested preparation targets, not published university deadlines. ${proposal && !proposal.supervisorFirst ? `<a class="linkish" href="${esc(proposal.source)}" target="_blank" rel="noopener noreferrer">Proposal requirements ↗</a>` : ''}</div>
+        ${focusKind ? `<div class="prep-phase"><b>${esc(focusKind)} · ${esc(selected.school)}</b><button class="btn" type="button" data-prep-clear>Show all steps</button>${focusDoc ? `<button class="btn" type="button" data-prep-open-doc="${esc(focusDoc.id)}" data-prep-app="${esc(selected.id)}">Open ${esc(focusDoc.name)} in application</button>` : ''}${focusSource && /^https?:\/\//i.test(focusSource) ? `<a class="btn" href="${esc(focusSource)}" target="_blank" rel="noopener noreferrer">${focusHasGuide || focusKind === 'Proposal' && proposal ? 'Document guidance' : 'Programme page'} ↗</a>` : ''}</div>` : ''}
+        ${tasks.length ? `<div class="prep-list">${visibleTasks.map(t => prepItemHTML(t, false)).join('')}</div>` : selected.id === 'pse' ? `<div class="prep-list"><div class="prep-item"><span class="prep-date today">Start now</span><div><b>Write the supervisor-first project</b><p>Prepare the 4–8-page research proposal, identify a suitable supervisor, then send the project, CV and Master’s transcript before starting the institutional route. <a class="linkish" href="${esc(PROPOSAL_REQUIREMENTS.pse.source)}" target="_blank" rel="noopener noreferrer">Official process ↗</a></p><span class="prep-effort">6–8 h/week initially</span></div></div></div>` : `<p class="prep-note">Set a future deadline in this application to generate its timetable. For vacancy-based programmes, use the deadline in the actual call.</p>`}` : `<p class="prep-note">Add an application to see its preparation timetable.</p>`}
+    </section>
+    <p class="hint">Preparation dates and hours are planning estimates, not university requirements. The <a class="linkish" href="https://www.ox.ac.uk/admissions/graduate/application-guide/supporting-documents/research-proposal" target="_blank" rel="noopener noreferrer">Oxford proposal guide</a> explains why the exact course brief controls content and length.</p>
+  `, wire(root) { const sel = $('#prep-app', root); if (sel) sel.addEventListener('change', () => { selectedPrepAppId = sel.value; selectedPrepKind = ''; selectedPrepSharedKey = ''; render(); }); const gre = $('#prep-gre-date', root); if (gre) gre.addEventListener('change', () => { state.settings.greDate = gre.value; state.settings.greDateRevision = '2026-11-29';
+      const earliest = GREPlanning.plan({greDate:gre.value}).earliest;
+      if (state.settings.greRetakeDate && state.settings.greRetakeDate < earliest) delete state.settings.greRetakeDate;
+      persistSettings(); render(); });
+    const retakeOn = $('#prep-gre-retake-on', root);
+    if (retakeOn) retakeOn.addEventListener('change', () => {
+      state.settings.greRetakeOn = retakeOn.checked; persistSettings(); render();
+    });
+    const retake = $('#prep-gre-retake', root);
+    if (retake) retake.addEventListener('change', () => {
+      if (!retake.value) { state.settings.greRetakeOn = false; persistSettings(); render(); return; }
+      if (!retake.checkValidity()) { retake.reportValidity(); return; }
+      state.settings.greRetakeOn = true; state.settings.greRetakeDate = retake.value; persistSettings(); render();
+    }); } };
+}
+
+function viewRecs() {
+  const rows = state.recommenders.map(r => ({ r, s: recStats(r.id) }));
+  return { html: `
+    <section class="panel">
+      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">${rows.length} total</span><button type="button" class="btn" id="dash-addrec">＋ New recommender</button></div>
+      ${rows.length ? `<div class="applist">${rows.map(({r,s}) => { const w = recWaiting(r); return `<button type="button" class="recrow" data-openrec="${r.id}">
+        <span class="nm"><b>${esc(r.name)}</b><span>${esc(r.title || '')}${r.title ? ' · ' : ''}${s.total ? `${s.total} letter${s.total===1?'':'s'}` : 'no letters yet'}${waitChip(w) ? ' · ' + waitChip(w) : ''}</span></span>
+        <div class="ratebar"><i style="width:${s.rate||0}%"></i></div>
+        <span class="num" style="font-size:13px">${s.rate===null?'—':s.rate+'%'}</span>
+      </button>`; }).join('')}</div>` : `<div class="empty"><h3>No recommenders yet</h3><p>Add the people writing your letters — you'll track who you've asked, confirmed, and heard back from.</p></div>`}
+    </section>` };
+}
+
+function viewCompare() {
+  const rows = state.apps.slice().sort((a,b) => (a.deadline||'9999').localeCompare(b.deadline||'9999'));
+  if (!rows.length) return { html: `<section class="panel"><div class="empty"><h3>Nothing to compare yet</h3><p>Once you have a couple of applications, they'll line up here side by side.</p></div></section>` };
+  return { html: `
+    <section class="panel">
+      <div class="panel-hd"><h2>Compare</h2><span class="sub">${rows.length} application${rows.length===1?'':'s'}</span></div>
+      <div class="scroller"><table class="cmptbl">
+        <thead><tr><th>School</th><th>Status</th><th>Deadline</th><th>Sent</th><th>Missing</th><th>Fee</th><th>QS Econ</th><th title="Academic placement">Academic</th><th title="Industry placement">Industry</th><th title="Government / IGO placement">Gov / IGO</th><th>Funding</th></tr></thead>
+        <tbody>${rows.map(a => `<tr data-row data-openapp="${a.id}" style="cursor:pointer">
+          <td><b>${esc(a.school)}</b><br><span style="color:var(--ink-3);font-size:11.5px">${esc(a.program||'')}</span></td>
+          <td>${statusChip(a.status)}</td>
+          <td class="num">${a.deadline ? deadlineWarn(a) + dstamp(a.deadline) + deadlineTimeHint(a) : '—'}</td>
+          <td class="num" style="color:var(--pos)">${neededCount(a) ? sentCount(a) + '/' + neededCount(a) : '—'}</td>
+          <td class="num">${missingCount(a) || '—'}</td>
+          <td class="num">${a.fee ? (a.feeStatus === 'paid' ? '✓ ' : a.feeStatus === 'waived' ? 'waived ' : '') + esc(String(a.fee)) : '—'}</td>
+          <td class="num">${a.qsRank ? '#' + esc(a.qsRank) + ' (' + esc(a.qsRankYear || 2025) + ')'  : '—'}</td>
+          <td class="num">${scoreDots(a.placeAcademic)}</td>
+          <td class="num">${scoreDots(a.placeIndustry)}</td>
+          <td class="num">${scoreDots(a.placeGov)}</td>
+          <td class="wrap">${esc(a.funding || '—')}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+      <p class="hint" style="margin:10px 2px 0">QS Econ = Economics &amp; Econometrics subject ranking; year shown per school. A dash means unverified or not separately ranked. Placement scores are editable qualitative assessments, not official statistics; missing scores have not been assigned. Open an application for sourced placement evidence.</p>
+    </section>` };
+}
+
+/* ============================ application sheet ============================ */
+function sheetApp(existing, focusDocId) {
+  const a = existing ? { ...existing } : {
+    id: null, school: '', program: '', status: 'planned', priority: 2,
+    deadline: '', deadlineConfirmed: true, portalUrl: '', emailDomain: '', fee: '', feeStatus: 'unpaid',
+    funding: '', admissionProcess: '', admissionProcessSources: '', notes: '', docs: DEFAULT_DOCS.map(n => ({ id: uid(), name: n, status: 'missing', file: null })),
+    lastEmail: null, createdAt: TODAY_ISO,
+    qsRank: '', placeAcademic: null, placeIndustry: null, placeGov: null,
+  };
+  const lts = existing ? lettersFor(a.id) : [];
+  const availableRecs = state.recommenders.filter(r => !lts.some(l => l.recommenderId === r.id));
+  const proposal = PROPOSAL_REQUIREMENTS[a.id];
+  const processSourceLinks = (a.admissionProcessSources || '').split(/\s+/).filter(u => /^https?:\/\//i.test(u))
+    .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Official source ${i + 1}</a>`).join(' · ');
+  openSheet(`
+    <div class="sheet-hd"><h2>${existing ? esc(existing.school) : 'New application'}</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      ${proposal ? `<div class="proposal-note"><b>${proposal.supervisorFirst ? 'Supervisor-first research proposal' : 'Detailed research proposal required with application'}</b><span>${esc(proposal.detail)}</span><br><a href="${esc(proposal.source)}" target="_blank" rel="noopener noreferrer">Official requirement ↗</a></div>` : ''}
+      <div class="row2">
+        <div class="fld"><label for="a-school">School</label><input id="a-school" class="inp" type="text" value="${esc(a.school)}" data-autofocus></div>
+        <div class="fld"><label for="a-program">Program</label><input id="a-program" class="inp" type="text" value="${esc(a.program)}" placeholder="e.g. PhD in Economics"></div>
+      </div>
+      ${existing && ROUND_SWITCHABLE.has(a.status) ? `<div class="round-card${a.status === 'deferred' ? ' off' : ''}" id="a-round">
+        <div class="rc-txt"><b>${a.status === 'deferred' ? 'Not applying this round' : 'Applying this round'}</b><span>${a.status === 'deferred' ? 'Kept for the next cycle. It stays out of this year’s deadlines and workload.' : 'Counts toward this year’s deadlines and preparation workload.'}</span></div>
+        <button type="button" class="btn" id="a-round-btn">${a.status === 'deferred' ? 'Bring back this round' : 'Set aside for next cycle'}</button></div>` : ''}
+      <div class="fld"><label>Status</label>
+        <select id="a-status" class="inp">${STATUS.map(s => `<option value="${s[0]}" ${a.status===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div>
+      <div class="row2">
+        <div class="fld"><label for="a-deadline">Deadline</label><input id="a-deadline" class="inp" type="date" value="${a.deadline||''}">
+          <label style="display:flex;align-items:center;gap:6px;font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-2);margin-top:2px">
+            <input type="checkbox" id="a-deadline-unconfirmed" ${a.deadlineConfirmed===false?'checked':''}>
+            ⚠ Not yet officially confirmed (best estimate)</label></div>
+        <div class="fld"><label for="a-priority">Priority</label>
+          <select id="a-priority" class="inp"><option value="1" ${a.priority==1?'selected':''}>High</option><option value="2" ${a.priority==2?'selected':''}>Medium</option><option value="3" ${a.priority==3?'selected':''}>Low</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="a-fee">Application fee</label><input id="a-fee" class="inp" type="text" inputmode="decimal" value="${a.fee||''}" placeholder="e.g. 90"></div>
+        <div class="fld"><label for="a-feestatus">Fee status</label>
+          <select id="a-feestatus" class="inp"><option value="unpaid" ${a.feeStatus==='unpaid'?'selected':''}>Unpaid</option><option value="paid" ${a.feeStatus==='paid'?'selected':''}>Paid</option><option value="waived" ${a.feeStatus==='waived'?'selected':''}>Waived</option></select></div>
+      </div>
+      <div class="fld"><label for="a-funding">Funding</label><input id="a-funding" class="inp" type="text" value="${esc(a.funding)}" placeholder="e.g. Full tuition + $32k stipend"></div>
+      <div class="fld"><label for="a-gre">GRE for you</label><select id="a-gre" class="inp">${GRE_OPTIONS.map(([v, l]) => `<option value="${v}" ${(a.greRequirement || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="fld"><label for="a-qsrank">QS Econ &amp; Econometrics rank (${esc(a.qsRankYear || 2025)})</label><input id="a-qsrank" class="inp" type="text" value="${esc(a.qsRank||'')}" placeholder="e.g. 17, 55=, or leave blank if not ranked"></div>
+      <div class="row3">
+        <div class="fld"><label for="a-place-acad">Academic placement</label>
+          <select id="a-place-acad" class="inp">${placeScoreOpts(a.placeAcademic)}</select></div>
+        <div class="fld"><label for="a-place-ind">Industry placement</label>
+          <select id="a-place-ind" class="inp">${placeScoreOpts(a.placeIndustry)}</select></div>
+        <div class="fld"><label for="a-place-gov">Gov / IGO placement</label>
+          <select id="a-place-gov" class="inp">${placeScoreOpts(a.placeGov)}</select></div>
+      </div>
+      <div class="fld"><label for="a-portal">Portal link</label><input id="a-portal" class="inp" type="url" value="${esc(a.portalUrl)}" placeholder="https://…"></div>
+      <div class="fld"><label for="a-domain">Email domain (for matching replies)</label><input id="a-domain" class="inp" type="text" value="${esc(a.emailDomain)}" placeholder="e.g. college.harvard.edu"></div>
+      <div class="fld"><label for="a-process">Admissions process &amp; response timeline</label><textarea id="a-process" class="inp" rows="4" placeholder="Interviews, selection rounds, decision and offer-response dates…">${esc(a.admissionProcess || '')}</textarea></div>
+      <div class="fld"><label for="a-process-sources">Official sources</label><textarea id="a-process-sources" class="inp" rows="2" placeholder="One official URL per line">${esc(a.admissionProcessSources || '')}</textarea></div>
+      ${processSourceLinks ? `<p class="hint" style="margin:0 0 12px">${processSourceLinks}${a.admissionProcessCheckedAt ? ` · checked ${esc(a.admissionProcessCheckedAt)}` : ''}</p>` : ''}
+      ${a.programmeFacts?.length ? `<section aria-label="Verified programme details"><h3>Programme details · checked ${esc(a.informationCheckedAt || '19 October 2026')}</h3>${a.programmeFacts.map(f => `<div class="proposal-note"><b>${esc(f.title)}</b><span>${esc(f.text)}</span><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Official source ↗</a></div>`).join('')}</section>` : ''}
+      ${checklistFieldHTML}
+      ${existing ? `<div class="fld"><label>Recommendation letters · ${lts.length}</label>
+        ${lts.length ? lts.map(l => `<div class="letterrow"><span class="lnm"><b>${esc(recName(l.recommenderId))}</b> — ${LETTER_STATUS.find(s=>s[0]===l.status)?.[1]||l.status}</span>
+          <button type="button" class="iconbtn" data-app-editletter="${l.id}" aria-label="Edit letter from ${esc(recName(l.recommenderId))}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/></svg></button></div>`).join('')
+          : '<p class="hint" style="margin:0">No recommenders linked yet.</p>'}
+        <div class="letter-actions"><button type="button" class="btn" id="a-addletter" ${availableRecs.length ? '' : 'disabled'}>＋ Link existing recommender</button><button type="button" class="btn" id="a-addrec">＋ New recommender</button></div></div>`
+        : ''}
+      ${existing ? mailPanel(a) : ''}
+      <div class="fld"><label for="a-notes">Notes</label><textarea id="a-notes" class="inp" rows="3">${esc(a.notes)}</textarea></div>
+    </div>${errSlot}
+    <div class="sheet-ft">${existing ? `<button class="btn danger" id="a-del">Delete</button>` : ''}
+      <button class="btn pri" id="a-save">${existing ? 'Save changes' : 'Add application'}</button></div>`, (root) => {
+    const chk = checklistField(root, a.docs);
+    $('#a-round-btn', root)?.addEventListener('click', () => {
+      Object.assign(a, roundToggle(a));
+      state.apps = state.apps.map(x => x.id === a.id ? { ...x, status: a.status, statusBeforeDeferral: a.statusBeforeDeferral, deadline: a.deadline } : x);
+      persistApps(); render();
+      $('#a-status', root).value = a.status;
+      if (a.deadline && !$('#a-deadline', root).value) $('#a-deadline', root).value = a.deadline;
+      const off = a.status === 'deferred', card = $('#a-round', root);
+      card.classList.toggle('off', off);
+      card.querySelector('b').textContent = off ? 'Not applying this round' : 'Applying this round';
+      card.querySelector('.rc-txt span').textContent = off ? 'Kept for the next cycle. It stays out of this year’s deadlines and workload.' : 'Counts toward this year’s deadlines and preparation workload.';
+      $('#a-round-btn', root).textContent = off ? 'Bring back this round' : 'Set aside for next cycle';
+    });
+    if (existing) wireMailPanel(root, a);
+    $('#a-addletter', root)?.addEventListener('click', () => { closeSheet(); sheetLetter(null, null, a.id); });
+    $('#a-addrec', root)?.addEventListener('click', () => { closeSheet(); sheetRec(null, a.id); });
+    $$('[data-app-editletter]', root).forEach(b => b.addEventListener('click', () => {
+      const letter = state.letters.find(l => l.id === b.dataset.appEditletter);
+      if (letter) { closeSheet(); sheetLetter(letter, null, a.id); }
+    }));
+    $('#a-save', root).addEventListener('click', () => { try {
+      const school = $('#a-school', root).value.trim();
+      if (!school) { sheetError(root, 'The school needs a name.', '#a-school'); return; }
+      const rec = {
+        ...a,
+        id: a.id || uid(), school, program: $('#a-program', root).value.trim(),
+        status: $('#a-status', root).value, priority: Number($('#a-priority', root).value) || 2,
+        deadline: $('#a-deadline', root).value || '',
+        deadlineConfirmed: !$('#a-deadline-unconfirmed', root).checked, portalUrl: $('#a-portal', root).value.trim(),
+        emailDomain: $('#a-domain', root).value.trim().toLowerCase(),
+        fee: $('#a-fee', root).value.trim(), feeStatus: $('#a-feestatus', root).value,
+        funding: $('#a-funding', root).value.trim(),
+        greRequirement: $('#a-gre', root).value,
+        admissionProcess: $('#a-process', root).value.trim(), admissionProcessSources: $('#a-process-sources', root).value.trim(),
+        admissionProcessCheckedAt: $('#a-process', root).value.trim() === (a.admissionProcess || '') ? (a.admissionProcessCheckedAt || '') : '',
+        notes: $('#a-notes', root).value.trim(),
+        docs: chk.docs, lastEmail: a.lastEmail || null,
+        createdAt: a.createdAt || TODAY_ISO,
+        qsRank: $('#a-qsrank', root).value.trim(),
+        placeAcademic: Number($('#a-place-acad', root).value) || null,
+        placeIndustry: Number($('#a-place-ind', root).value) || null,
+        placeGov: Number($('#a-place-gov', root).value) || null,
+      };
+      chk.cleanup(true);
+      state.apps = existing ? state.apps.map(x => x.id === rec.id ? rec : x) : [...state.apps, rec];
+      persistApps(); closeSheet(); render();
+    } catch (err) { sheetError(root, 'Could not save: ' + (err && err.message || err)); } });
+    const del = $('#a-del', root);
+    del && del.addEventListener('click', () => {
+      if (!confirm(`Delete the application to ${a.school}? This also removes its linked letters and cannot be undone.${ROUND_SWITCHABLE.has(a.status) ? ' To keep it for a later cycle, use “Set aside for next cycle” instead.' : ''}`)) return;
+      docsOf(a).forEach(d => { if (d.file) { try { ASSETS && ASSETS.delete(d.file.id).catch(()=>{}); } catch(e){} } });
+      chk.cleanup(false);
+      state.apps = state.apps.filter(x => x.id !== a.id);
+      state.letters = state.letters.filter(l => l.applicationId !== a.id);
+      persistApps(); persistLetters(); closeSheet(); render();
+    });
+  });
+  if (focusDocId) setTimeout(() => {
+    const row = $$('[data-doc]', sheetEl()).find(el => el.dataset.doc === focusDocId);
+    if (!row) return;
+    row.classList.add('prep-focused');
+    const guide = row.querySelector('details.docguide'); if (guide) guide.open = true;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 130);
+}
+
+function mailPanel(a) {
+  const m = a.lastEmail;
+  return `<div class="fld"><label>Last reply from the school</label>
+    ${m ? `<div class="mailcard"><b>${esc(m.subject || '(no subject)')}</b>
+        <span class="snip">${esc((m.snippet||'').slice(0,220))}</span>
+        <span class="meta">${esc(m.from||'')} · ${dstamp(m.date)} · ${daysAgoLabel(m.date)}${m.auto?' · fetched automatically':' · logged by hand'}</span></div>`
+      : `<p class="hint" style="margin:0">Nothing logged yet.</p>`}
+    <button type="button" class="btn" id="mail-log" style="text-align:left;margin-top:2px">${m ? 'Update this' : 'Log a response by hand'}</button>
+    <div id="mail-form" hidden style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+      <input id="mail-subj" class="inp" type="text" placeholder="Subject">
+      <input id="mail-date" class="inp" type="date" value="${TODAY_ISO}">
+      <textarea id="mail-snip" class="inp" rows="2" placeholder="What did they say?"></textarea>
+      <button type="button" class="btn pri" id="mail-save" style="flex:none">Save</button>
+    </div></div>`;
+}
+function wireMailPanel(root, a) {
+  const btn = $('#mail-log', root), form = $('#mail-form', root);
+  if (!btn) return;
+  btn.addEventListener('click', () => { form.hidden = !form.hidden; });
+  $('#mail-save', root).addEventListener('click', () => {
+    a.lastEmail = { subject: $('#mail-subj', root).value.trim(), date: $('#mail-date', root).value || TODAY_ISO,
+      snippet: $('#mail-snip', root).value.trim(), from: a.emailDomain || '', auto: false };
+    form.hidden = true;
+    const wrap = form.parentElement;
+    wrap.outerHTML = mailPanel(a);
+    wireMailPanel(root, a);
+  });
+}
+
+/* ============================ recommender & letter sheets ============================ */
+function sheetRec(existing, presetAppId = '') {
+  const r = existing ? { ...existing } : { id: null, name: '', email: '', title: '', notes: '', lastEmailSentAt: '', lastResponseAt: '' };
+  const lts = existing ? state.letters.filter(l => l.recommenderId === r.id) : [];
+  const w = recWaiting(r);
+  openSheet(`
+    <div class="sheet-hd"><h2>${existing ? 'Edit recommender' : 'New recommender'}</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      <div class="fld"><label for="r-name">Name</label><input id="r-name" class="inp" type="text" value="${esc(r.name)}" data-autofocus></div>
+      <div class="row2">
+        <div class="fld"><label for="r-title">Title / affiliation</label><input id="r-title" class="inp" type="text" value="${esc(r.title)}" placeholder="e.g. Professor, Sciences Po"></div>
+        <div class="fld"><label for="r-email">Email</label><input id="r-email" class="inp" type="email" value="${esc(r.email)}"></div>
+      </div>
+      <div class="fld"><label>Correspondence</label>
+        <div class="row2">
+          <div class="fld" style="margin:0"><label for="r-sent" style="font-size:10px">Last email sent</label>
+            <input id="r-sent" class="inp num" type="date" value="${r.lastEmailSentAt || ''}"></div>
+          <div class="fld" style="margin:0"><label for="r-resp" style="font-size:10px">Last response</label>
+            <input id="r-resp" class="inp num" type="date" value="${r.lastResponseAt || ''}"></div>
+        </div>
+        <div style="display:flex;gap:7px;margin-top:2px">
+          <button type="button" class="btn" id="r-sent-today" style="flex:1;padding:9px 10px;font-size:12.5px">Sent today</button>
+          <button type="button" class="btn" id="r-resp-today" style="flex:1;padding:9px 10px;font-size:12.5px">Response today</button>
+        </div>
+        <p class="hint" id="r-wait-hint" style="margin:0">${w !== null ? `Waiting <b class="num">${w}</b> day${w===1?'':'s'} for a reply.` : (r.lastEmailSentAt ? 'They\'ve replied since the last email sent.' : '')}</p></div>
+      <div class="fld"><label for="r-notes">Notes</label><textarea id="r-notes" class="inp" rows="2">${esc(r.notes)}</textarea></div>
+      ${existing ? `<div class="fld"><label>Letters</label>
+        ${lts.length ? lts.map(l => { const app = state.apps.find(x=>x.id===l.applicationId);
+            return `<div class="letterrow"><span class="lnm"><b>${esc(app?app.school:'—')}</b> — ${LETTER_STATUS.find(s=>s[0]===l.status)?.[1]||l.status}</span>
+              <button type="button" class="iconbtn" data-editletter="${l.id}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/></svg></button></div>`; }).join('')
+          : '<p class="hint" style="margin:0">No letters yet.</p>'}
+        <button type="button" class="btn" id="r-addletter" style="text-align:left;margin-top:4px">＋ Ask for a letter</button></div>` : ''}
+    </div>${errSlot}
+    <div class="sheet-ft">${existing ? `<button class="btn danger" id="r-del">Delete</button>` : ''}
+      <button class="btn pri" id="r-save">${existing ? 'Save changes' : 'Add recommender'}</button></div>`, (root) => {
+    const sentInp = $('#r-sent', root), respInp = $('#r-resp', root), waitHint = $('#r-wait-hint', root);
+    const refreshWait = () => {
+      const ww = recWaiting({ lastEmailSentAt: sentInp.value, lastResponseAt: respInp.value });
+      waitHint.innerHTML = ww !== null ? `Waiting <b class="num">${ww}</b> day${ww===1?'':'s'} for a reply.`
+        : (sentInp.value ? 'They\'ve replied since the last email sent.' : '');
+    };
+    $('#r-sent-today', root).addEventListener('click', () => { sentInp.value = TODAY_ISO; refreshWait(); });
+    $('#r-resp-today', root).addEventListener('click', () => { respInp.value = TODAY_ISO; refreshWait(); });
+    sentInp.addEventListener('input', refreshWait); respInp.addEventListener('input', refreshWait);
+    $('#r-save', root).addEventListener('click', () => { try {
+      const name = $('#r-name', root).value.trim();
+      if (!name) { sheetError(root, 'A name is needed.', '#r-name'); return; }
+      const rec = { id: r.id || uid(), name, title: $('#r-title', root).value.trim(), email: $('#r-email', root).value.trim(),
+        lastEmailSentAt: sentInp.value || '', lastResponseAt: respInp.value || '', notes: $('#r-notes', root).value.trim() };
+      state.recommenders = existing ? state.recommenders.map(x => x.id === rec.id ? rec : x) : [...state.recommenders, rec];
+      persistRecs(); closeSheet(); render();
+      if (!existing) sheetLetter(null, rec.id, presetAppId);
+    } catch (err) { sheetError(root, 'Could not save: ' + (err && err.message || err)); } });
+    const del = $('#r-del', root);
+    del && del.addEventListener('click', () => {
+      if (!confirm(`Remove ${r.name}? Their letters will be removed too.`)) return;
+      state.recommenders = state.recommenders.filter(x => x.id !== r.id);
+      state.letters = state.letters.filter(l => l.recommenderId !== r.id);
+      persistRecs(); persistLetters(); closeSheet(); render();
+    });
+    $('#r-addletter', root)?.addEventListener('click', () => sheetLetter(null, r.id));
+    $$('[data-editletter]', root).forEach(b => b.addEventListener('click', () => {
+      const l = state.letters.find(x => x.id === b.dataset.editletter); if (l) sheetLetter(l);
+    }));
+  });
+}
+
+function sheetLetter(existing, presetRecId, presetAppId = '') {
+  const l = existing ? { ...existing } : { id: null, recommenderId: presetRecId || '', applicationId: presetAppId, status: 'asked', askedAt: TODAY_ISO, submittedAt: '', method: 'portal', notes: '' };
+  if (!state.recommenders.length) { alert('Add a recommender first.'); return; }
+  if (!state.apps.length) { alert('Add an application first — letters are tied to one.'); return; }
+  const selectableRecs = existing || !presetAppId ? state.recommenders
+    : state.recommenders.filter(r => !lettersFor(presetAppId).some(letter => letter.recommenderId === r.id));
+  if (!selectableRecs.length) { alert('Every recommender is already linked to this application. Add another recommender first.'); return; }
+  openSheet(`
+    <div class="sheet-hd"><h2>${existing ? 'Edit letter' : 'Recommendation letter'}</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      <div class="fld"><label>Recommender</label><select id="l-rec" class="inp">${selectableRecs.map(r => `<option value="${r.id}" ${l.recommenderId===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></div>
+      <div class="fld"><label>Application</label><select id="l-app" class="inp">${state.apps.map(a => `<option value="${a.id}" ${l.applicationId===a.id?'selected':''}>${esc(a.school)}</option>`).join('')}</select></div>
+      <div class="fld"><label>Status</label>
+        <select id="l-status" class="inp">${LETTER_STATUS.map(s => `<option value="${s[0]}" ${l.status===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div>
+      <div class="row2">
+        <div class="fld"><label for="l-asked">Asked on</label><input id="l-asked" class="inp" type="date" value="${l.askedAt||''}"></div>
+        <div class="fld"><label for="l-sub">Submitted on</label><input id="l-sub" class="inp" type="date" value="${l.submittedAt||''}"></div>
+      </div>
+      <div class="fld"><label>Method</label><div class="seg" id="l-method">
+        <button data-m="portal" aria-pressed="${l.method==='portal'}">Portal</button>
+        <button data-m="email" aria-pressed="${l.method==='email'}">Email</button>
+        <button data-m="mail" aria-pressed="${l.method==='mail'}">Post</button></div></div>
+      <div class="fld"><label for="l-notes">Notes</label><textarea id="l-notes" class="inp" rows="2">${esc(l.notes)}</textarea></div>
+    </div>${errSlot}
+    <div class="sheet-ft">${existing ? `<button class="btn danger" id="l-del">Delete</button>` : ''}
+      <button class="btn pri" id="l-save">${existing ? 'Save changes' : 'Save'}</button></div>`, (root) => {
+    let method = l.method;
+    $('#l-method', root).addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return;
+      method = b.dataset.m; $$('#l-method [data-m]', root).forEach(x => x.setAttribute('aria-pressed', x===b)); });
+    $('#l-save', root).addEventListener('click', () => { try {
+      const rec = { id: l.id || uid(), recommenderId: $('#l-rec', root).value, applicationId: $('#l-app', root).value,
+        status: $('#l-status', root).value, askedAt: $('#l-asked', root).value || '', submittedAt: $('#l-sub', root).value || '',
+        method, notes: $('#l-notes', root).value.trim() };
+      if ((!existing || rec.recommenderId !== l.recommenderId || rec.applicationId !== l.applicationId)
+          && state.letters.some(x => x.id !== rec.id && x.recommenderId === rec.recommenderId && x.applicationId === rec.applicationId)) {
+        sheetError(root, 'This recommender is already linked to that application.', '#l-rec'); return;
+      }
+      state.letters = existing ? state.letters.map(x => x.id === rec.id ? rec : x) : [...state.letters, rec];
+      persistLetters(); closeSheet(); render();
+      if (presetAppId) { const app = state.apps.find(a => a.id === rec.applicationId); if (app) sheetApp(app); }
+    } catch (err) { sheetError(root, 'Could not save: ' + (err && err.message || err)); } });
+    const del = $('#l-del', root);
+    del && del.addEventListener('click', () => { state.letters = state.letters.filter(x => x.id !== l.id); persistLetters(); closeSheet(); render();
+      if (presetAppId) { const app = state.apps.find(a => a.id === l.applicationId); if (app) sheetApp(app); }
+    });
+  });
+}
+
+/* ============================ settings, backup, more ============================ */
+function sheetSettings() {
+  const c = cfg();
+  openSheet(`
+    <div class="sheet-hd"><h2>Reminders &amp; mail</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      <div class="fld"><label for="s-email">Send reminder emails to</label><input id="s-email" class="inp" type="email" value="${esc(c.reminderEmail)}" placeholder="you@example.com"></div>
+      <div class="fld"><label for="s-days">Remind this many days before a deadline</label>
+        <input id="s-days" class="inp" type="text" value="${(c.reminderDays||[]).join(', ')}" placeholder="21, 14, 7, 3, 1"></div>
+      <div class="banner">${I_INFO}<span>Reminders are emailed by a scheduled job on your Mac, listing what's still missing for anything due soon — set up separately, this only configures it.</span></div>
+      <div class="fld"><label for="s-host">IMAP host</label><input id="s-host" class="inp" type="text" value="${esc(c.imapHost)}" placeholder="imap.gmail.com"></div>
+      <div class="row2">
+        <div class="fld"><label for="s-port">Port</label><input id="s-port" class="inp num" type="text" inputmode="numeric" value="${c.imapPort}"></div>
+        <div class="fld"><label for="s-user">Mailbox username</label><input id="s-user" class="inp" type="text" value="${esc(c.imapUser)}"></div>
+      </div>
+      <p class="hint">The password itself is never stored here — it lives only in your Mac's Keychain, service name <b class="num">${esc(c.keychainService)}</b>. A school's replies are matched by the email domain set on its application.</p>
+    </div>
+    <div class="sheet-ft"><button class="btn pri" id="s-save">Save</button></div>`, (root) => {
+    $('#s-save', root).addEventListener('click', () => {
+      const days = $('#s-days', root).value.split(',').map(x => parseInt(x.trim(),10)).filter(n => isFinite(n) && n >= 0).sort((a,b)=>b-a);
+      state.settings = { ...c, reminderEmail: $('#s-email', root).value.trim(), reminderDays: days.length ? days : DEFAULT_SETTINGS.reminderDays,
+        imapHost: $('#s-host', root).value.trim(), imapPort: parseInt($('#s-port', root).value,10) || 993, imapUser: $('#s-user', root).value.trim() };
+      persistSettings(); closeSheet(); render();
+    });
+  });
+}
+const BACKUP_KEYS = ['apps', 'recommenders', 'letters', 'settings'];
+function backupBlob() {
+  const out = { app: 'admissions', version: 1, savedAt: new Date().toISOString() };
+  for (const k of BACKUP_KEYS) out[k] = state[k];
+  return JSON.stringify(out, null, 1);
+}
+async function restoreBackup(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { throw new Error('That file is not readable as a backup.'); }
+  if (!d || typeof d !== 'object' || d.app !== 'admissions') throw new Error('That is not an Admissions backup.');
+  for (const k of BACKUP_KEYS) if (d[k] !== undefined) state[k] = d[k];
+  cacheLocal();
+  if (DB) {
+    await Promise.allSettled([
+      DB.doc('config/settings').set(state.settings || {}),
+      DB.doc('config/apps').set({ items: state.apps || [] }),
+      DB.doc('config/recommenders').set({ items: state.recommenders || [] }),
+      DB.doc('config/letters').set({ items: state.letters || [] }),
+    ]);
+  }
+  render();
+}
+function sheetBackup() {
+  openSheet(`
+    <div class="sheet-hd"><h2>Backup</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      <p class="hint" style="margin:0">${DB ? 'This copy syncs, so a backup is insurance rather than a necessity.' : 'This copy keeps everything in this browser alone. A backup is the only way to move it, or to get it back.'}</p>
+      <div class="banner">${I_INFO}<span>${state.apps.length} application${state.apps.length===1?'':'s'} · ${state.recommenders.length} recommender${state.recommenders.length===1?'':'s'} · ${state.letters.length} letter${state.letters.length===1?'':'s'}</span></div>
+      <button class="btn pri" id="bk-save" style="text-align:left;padding:13px 15px"><b style="display:block">Save a backup</b><span class="dl" style="font-size:11.5px;color:var(--ink-3)">One JSON file with everything in it.</span></button>
+      <div class="fld" style="margin-top:4px"><label for="bk-file">Restore from a backup</label>
+        <input id="bk-file" class="inp" type="file" accept="application/json,.json">
+        <p class="hint">This replaces everything currently here.</p></div>
+      <p class="hint">Attached documents are not in the backup — they live in the app's own file store.</p>
+      <p class="hint" id="bk-msg"></p>
+    </div>${errSlot}`, (root) => {
+    $('#bk-save', root).addEventListener('click', async () => { await offer(`admissions-${TODAY_ISO}.json`, backupBlob()); });
+    $('#bk-file', root).addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      try { await restoreBackup(await f.text()); $('#bk-msg', root).innerHTML = '<b class="pos">Restored.</b> Everything has been replaced.'; }
+      catch (err) { sheetError(root, err && err.message || String(err)); e.target.value = ''; }
+    });
+  });
+}
+function sheetMore() {
+  const item = (id, name, note) => `<button class="btn" id="${id}" style="text-align:left;padding:13px 15px"><b style="display:block">${name}</b><span class="dl" style="font-size:11.5px;color:var(--ink-3)">${note}</span></button>`;
+  openSheet(`
+    <div class="sheet-hd"><h2>More</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      ${item('more-cfg', 'Reminders &amp; mail', 'When reminders fire, and the mailbox that watches for replies.')}
+      ${item('more-bk', 'Backup', 'Save everything to a file, or restore it from one.')}
+    </div>`, (root) => {
+    $('#more-cfg', root).addEventListener('click', () => { closeSheet(); sheetSettings(); });
+    $('#more-bk', root).addEventListener('click', () => { closeSheet(); sheetBackup(); });
+  });
+}
+
+/* ============================ router ============================ */
+const VIEWS = {
+  research: { title: 'Research fit', fn: () => viewResearchFit(state.apps) },
+  dash:    { title: 'Overview',      fn: viewDash },
+  apps:    { title: 'Applications',  fn: viewApps },
+  prepare: { title: 'Preparation',   fn: viewPrepare },
+  recs:    { title: 'Recommenders',  fn: viewRecs },
+  compare: { title: 'Compare',       fn: viewCompare },
+};
+function render() {
+  const v = VIEWS[state.view] || VIEWS.dash;
+  const out = v.fn();
+  const root = $('#view');
+  root.innerHTML = out.html;
+  out.wire && out.wire(root);
+  $('#viewname').textContent = v.title;
+  $$('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === state.view ? 'page' : 'false'));
+}
+const go = (v) => { state.view = v; scrollTo({ top: 0, behavior: 'instant' }); render(); };
+function scrollToPrepSelection(selector) {
+  const panel = $(selector);
+  const selected = panel && $('[data-prep-selected]', panel);
+  (selected || panel)?.scrollIntoView({ block: selected ? 'center' : 'start', behavior: 'smooth' });
+}
+
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { go(nav.dataset.nav); return; }
+  if (e.target.closest('[data-gantt-scope]')) { ganttShowAll = !ganttShowAll; render(); return; }
+  if (e.target.closest('[data-gantt-zoom]')) { ganttZoom = ganttZoom === 'compact' ? 'detail' : 'compact'; render(); return; }
+  const shared = e.target.closest('[data-prep-shared]');
+  if (shared) {
+    selectedPrepSharedKey = shared.dataset.sharedKey || '';
+    selectedPrepKind = '';
+    const target = shared.dataset.prepShared;
+    if (target === 'workload' && selectedPrepSharedKey) {
+      const dated = state.apps.filter(a => prepActive(a) && a.deadline && daysUntil(a.deadline) >= 0).sort((a,b) => a.deadline.localeCompare(b.deadline));
+      const week = prepWeeklyLoad(dated).find(w => w.entries.has(selectedPrepSharedKey));
+      if (week) selectedPrepWeek = week.date;
+    }
+    render();
+    scrollToPrepSelection(`#prep-${target}`);
+    return;
+  }
+  const workweek = e.target.closest('[data-workweek]');
+  if (workweek) { selectedPrepWeek = workweek.dataset.workweek; selectedPrepSharedKey = ''; render(); $('#prep-workload')?.scrollIntoView({ block: 'start' }); return; }
+  const band = e.target.closest('[data-prep-band]');
+  if (band) { selectedPrepAppId = band.dataset.prepBand; selectedPrepKind = band.dataset.kind; selectedPrepSharedKey = ''; render(); scrollToPrepSelection('#prep-detail'); return; }
+  if (e.target.closest('[data-prep-clear]')) { selectedPrepKind = ''; selectedPrepSharedKey = ''; render(); $('#prep-detail')?.scrollIntoView({ block: 'start' }); return; }
+  const focusDoc = e.target.closest('[data-prep-open-doc]');
+  if (focusDoc) { const a = state.apps.find(x => x.id === focusDoc.dataset.prepApp); if (a) sheetApp(a, focusDoc.dataset.prepOpenDoc); return; }
+  if (e.target.closest('[data-proposal-filter]')) { showDetailedProposalsOnly = !showDetailedProposalsOnly; render(); return; }
+  if (e.target.closest('[data-gre-filter]')) { showGreRequiredOnly = !showGreRequiredOnly; render(); return; }
+  if (e.target.closest('[data-close]') || e.target === scrim()) { closeSheet(); return; }
+  const oa = e.target.closest('[data-openapp]');
+  if (oa) { const a = state.apps.find(x => x.id === oa.dataset.openapp); if (a) sheetApp(a); return; }
+  const or = e.target.closest('[data-openrec]');
+  if (or) { const r = state.recommenders.find(x => x.id === or.dataset.openrec); if (r) sheetRec(r); return; }
+  if (e.target.closest('#dash-add')) { sheetApp(null); return; }
+  if (e.target.closest('#dash-addrec')) { sheetRec(null); return; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && scrim().classList.contains('on')) closeSheet(); });
+$('#addTop').addEventListener('click', () => sheetApp(null));
+$('#fab').addEventListener('click', () => sheetApp(null));
+$('#cfgBtn').addEventListener('click', sheetSettings);
+$('#bkBtn').addEventListener('click', sheetBackup);
+$('#moreBtn').addEventListener('click', sheetMore);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+
+/* ============================ boot ============================ */
+loadLocal();
+state.apps = correctBSE(state.apps);
+cacheLocal();
+render();
+setSync(DB ? 'Synced' : 'Connecting…');
+
+(async () => {
+  let db = null;
+  try { db = await (window.claude?.use?.('db')); } catch (e) { db = null; }
+  try { ASSETS = await (window.claude?.use?.('assets')); } catch (e) { ASSETS = null; }
+  try { DOWNLOADS = await (window.claude?.use?.('downloads')); } catch (e) { DOWNLOADS = null; }
+  if (!db) { setSync('This device only', true); return; }
+  DB = db;
+  setSync('Synced');
+  db.doc('config/settings').onSnapshot((s) => { if (s.exists) { state.settings = GREPlanning.correctSettings(thaw(s.data()) || {}); cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
+  db.doc('config/apps').onSnapshot((s) => { if (s.exists) { state.apps = correctBSE(thaw(s.data().items) || []); cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
+  db.doc('config/recommenders').onSnapshot((s) => { if (s.exists) { state.recommenders = thaw(s.data().items) || []; cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
+  db.doc('config/letters').onSnapshot((s) => { if (s.exists) { state.letters = thaw(s.data().items) || []; cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
+  db.doc('config/schedule').onSnapshot((s) => { state.schedule = (s.exists && thaw(s.data()).items) || []; cacheLocal(); render(); }, () => {});
+})();
+</script>
+
+<link rel="stylesheet" href="../shared/motion.css?v=1">
+<script type="module" src="../shared/motion.mjs?v=1"></script>
 </body>
 </html>
