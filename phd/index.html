@@ -627,7 +627,7 @@ main{flex:1;min-width:0}
 .approw .nm .row-chips .proposal-chip{margin-top:0}
 .approw .nm .gre-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--neg-soft);color:var(--neg);font-size:11px;font-weight:700;line-height:1.4}
 .approw .nm .gre-chip.rec{background:transparent;border:1px dashed var(--warn);color:var(--warn)}
-.approw .nm .letters-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--surface-3);color:var(--ink-2);font-size:11px;font-weight:700;line-height:1.4}
+.approw .nm .letters-chip,.lettertick .letters-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--surface-3);color:var(--ink-2);font-size:11px;font-weight:700;line-height:1.4}
 .proposal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line)}
 .proposal-tools .hint{margin:0 0 0 4px}
 .proposal-note{padding:12px 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--accent-soft);margin-bottom:14px}
@@ -814,6 +814,27 @@ select.inp{appearance:none;background-image:none;padding-right:12px}
 .recrow .nm span{font-size:12px;color:var(--ink-3)}
 .ratebar{width:76px;height:7px;border-radius:3px;background:var(--surface-3);overflow:hidden}
 .ratebar i{display:block;height:100%;background:var(--pos)}
+.rec-total{padding:16px 18px}
+.rec-total .rt-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.rec-total .rt-line b{font-size:17px}
+.rec-total .rt-line span{font-size:12.5px;color:var(--ink-3);margin-left:auto}
+.rec-total .ratebar{width:100%;height:10px;border-radius:5px}
+.reccard{border-bottom:1px solid var(--line);padding:14px 18px}
+.reccard:last-child{border-bottom:none}
+.reccard-hd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;margin-bottom:6px}
+.reccard-hd .nm b{display:block;font-size:15px;font-weight:700}
+.reccard-hd .nm span{font-size:12px;color:var(--ink-3)}
+.reccard-ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.reccard-ft .btn{padding:8px 12px;font-size:13px}
+.lettertick{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.lettertick input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--pos);cursor:pointer}
+.lettertick .lt-txt{flex:1;min-width:0;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.lettertick .lt-txt b{font-weight:600;overflow-wrap:anywhere}
+.lettertick .lt-when{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.lettertick .lt-when.soon{color:var(--neg)}
+.lettertick .lt-when.near{color:var(--warn)}
+.lettertick .lt-when.sent{color:var(--pos)}
+.letterrow.off .lt-txt b{opacity:.55}
 .letterrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .letterrow:last-child{border-bottom:none}
 .letterrow .lnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1304,11 +1325,38 @@ function nextAction(app) {
   if (app.status === 'waitlisted') return 'On the waitlist';
   return 'On track';
 }
-function recStats(recId) {
-  const lts = state.letters.filter(l => l.recommenderId === recId);
-  const asked = lts.filter(l => l.status !== 'planned').length;
-  const done = lts.filter(l => l.status === 'submitted' || l.status === 'confirmed').length;
-  return { total: lts.length, asked, done, rate: asked ? Math.round(done / asked * 100) : null };
+/** Letters that still matter: sent ones, plus unsent ones the recommender has not
+ *  declined and whose application is still open. */
+const letterApp = (l) => state.apps.find(a => a.id === l.applicationId);
+const letterSent = (l) => l.status === 'submitted';
+const letterCounts = (l) => letterSent(l) || (l.status !== 'declined' && OPEN_STATUSES.has(letterApp(l)?.status));
+function letterStats(letters) {
+  const total = letters.filter(letterCounts).length, sent = letters.filter(letterSent).length;
+  return { total, sent, rate: total ? Math.round(sent / total * 100) : 0 };
+}
+const recStats = (recId) => letterStats(state.letters.filter(l => l.recommenderId === recId));
+/** Unsent letters first, then sent ones, then those that no longer count. Soonest deadline first within each. */
+const letterRank = (l) => letterSent(l) ? 1 : letterCounts(l) ? 0 : 2;
+const letterOrder = (x, y) => letterRank(x) - letterRank(y)
+  || (letterApp(x)?.deadline || '9999').localeCompare(letterApp(y)?.deadline || '9999');
+function setLetterSent(id, sent) {
+  state.letters = state.letters.map(l => l.id === id
+    ? { ...l, status: sent ? 'submitted' : 'asked', submittedAt: sent ? TODAY_ISO : '' } : l);
+  persistLetters(); render();
+}
+/** Right-hand note of a letter row: when it was sent, why it no longer counts, or the deadline. */
+function letterWhen(l) {
+  const app = letterApp(l);
+  if (letterSent(l)) return `<span class="lt-when sent">sent${l.submittedAt ? ' ' + esc(dstamp(l.submittedAt)) : ''}</span>`;
+  if (l.status === 'declined') return '<span class="lt-when">declined to write</span>';
+  if (!letterCounts(l)) return `<span class="lt-when">${esc(STATUSNAME[app?.status] || 'No application')}</span>`;
+  if (!app.deadline) return '<span class="lt-when">no deadline set</span>';
+  const n = daysUntil(app.deadline);
+  return `<span class="lt-when${n <= 7 ? ' soon' : n <= 30 ? ' near' : ''}">due ${esc(dstamp(app.deadline))}</span>`;
+}
+function letterTick(l, name, chip) {
+  return `<label class="lettertick"><input type="checkbox" data-lettersent="${l.id}" ${letterSent(l) ? 'checked' : ''} aria-label="Letter sent: ${esc(name)}">
+    <span class="lt-txt"><b>${esc(name)}</b>${chip}</span>${letterWhen(l)}</label>`;
 }
 /** Days since the last email you sent this person, only while their most
  *  recent reply (if any) is older than that email — once they've answered
@@ -1486,13 +1534,13 @@ function viewDash() {
   const totalMissing = state.apps.reduce((a,x) => a + missingCount(x), 0);
   const totalSent = state.apps.reduce((a,x) => a + sentCount(x), 0);
   const totalNeeded = state.apps.reduce((a,x) => a + neededCount(x), 0);
-  const lettersPending = state.letters.filter(l => l.status === 'asked' || l.status === 'planned').length;
+  const lettersPending = state.letters.filter(l => letterCounts(l) && !letterSent(l)).length;
   const accepted = state.apps.filter(a => a.status === 'accepted').length;
 
   const upcoming = withDeadline.slice(0, 8);
 
   const recRows = state.recommenders.map(r => ({ r, s: recStats(r.id) })).filter(x => x.s.total > 0)
-    .sort((a,b) => (b.s.rate||0) - (a.s.rate||0)).slice(0,6);
+    .sort((a,b) => b.s.rate - a.s.rate).slice(0,6);
 
   return { html: `
     ${schedulePanel()}
@@ -1527,12 +1575,12 @@ function viewDash() {
     </section>
 
     <section class="panel">
-      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">response rate</span></div>
+      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">letters sent</span></div>
       ${recRows.length ? `<div class="applist">${recRows.map(({r,s}) => `<div class="recrow">
-        <span class="nm"><b>${esc(r.name)}</b><span>${s.done} of ${s.asked} responded${s.total>s.asked ? `, ${s.total-s.asked} not yet asked`:''}${waitChip(recWaiting(r)) ? ' · ' + waitChip(recWaiting(r)) : ''}</span></span>
-        <div class="ratebar"><i style="width:${s.rate||0}%"></i></div>
-        <span class="num" style="font-size:13px">${s.rate===null?'—':s.rate+'%'}</span>
-      </div>`).join('')}</div>` : `<div class="empty" style="padding:24px 18px"><p>Add a recommender and ask for a letter to see response rates here.</p></div>`}
+        <span class="nm"><b>${esc(r.name)}</b><span>${esc(r.title || '')}${r.title && waitChip(recWaiting(r)) ? ' · ' : ''}${waitChip(recWaiting(r))}</span></span>
+        <div class="ratebar"><i style="width:${s.rate}%"></i></div>
+        <span class="num" style="font-size:13px">${s.sent} of ${s.total} sent</span>
+      </div>`).join('')}</div>` : `<div class="empty" style="padding:24px 18px"><p>Add a recommender and their universities to see letters sent here.</p></div>`}
     </section>` };
 }
 
@@ -1959,16 +2007,29 @@ function viewPrepare() {
     }); } };
 }
 
+function recCard(r) {
+  const s = recStats(r.id), wait = waitChip(recWaiting(r));
+  const letters = state.letters.filter(l => l.recommenderId === r.id).sort(letterOrder);
+  const rows = letters.map(l => { const app = letterApp(l), name = app ? app.school : '—';
+    return `<div class="letterrow${letterCounts(l) ? '' : ' off'}">${letterTick(l, name, app && !letterSent(l) ? lettersChip(app) : '')}
+      <button type="button" class="iconbtn" data-openletter="${l.id}" aria-label="Letter details: ${esc(name)}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/></svg></button></div>`; }).join('');
+  return `<article class="reccard">
+    <div class="reccard-hd"><span class="nm"><b>${esc(r.name)}</b><span>${esc(r.title || '')}${r.title && wait ? ' · ' : ''}${wait}</span></span>
+      <div class="ratebar"><i style="width:${s.rate}%"></i></div><span class="num" style="font-size:13px">${s.total ? `${s.sent} of ${s.total} sent` : 'no letters'}</span></div>
+    ${rows || '<p class="hint" style="margin:0">No universities yet.</p>'}
+    <div class="reccard-ft"><button type="button" class="btn" data-recunis="${r.id}">＋ Add universities</button><button type="button" class="btn" data-openrec="${r.id}">Edit details</button></div>
+  </article>`;
+}
 function viewRecs() {
-  const rows = state.recommenders.map(r => ({ r, s: recStats(r.id) }));
+  const recs = state.recommenders, all = letterStats(state.letters), left = all.total - all.sent;
   return { html: `
+    ${all.total ? `<section class="panel rec-total">
+      <div class="rt-line"><b>${all.sent} of ${all.total} letters sent</b><span>${left ? `${left} still to come` : 'all sent'}</span></div>
+      <div class="ratebar" role="progressbar" aria-label="Letters sent" aria-valuemin="0" aria-valuemax="${all.total}" aria-valuenow="${all.sent}"><i style="width:${all.rate}%"></i></div>
+    </section>` : ''}
     <section class="panel">
-      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">${rows.length} total</span><button type="button" class="btn" id="dash-addrec">＋ New recommender</button></div>
-      ${rows.length ? `<div class="applist">${rows.map(({r,s}) => { const w = recWaiting(r); return `<button type="button" class="recrow" data-openrec="${r.id}">
-        <span class="nm"><b>${esc(r.name)}</b><span>${esc(r.title || '')}${r.title ? ' · ' : ''}${s.total ? `${s.total} letter${s.total===1?'':'s'}` : 'no letters yet'}${waitChip(w) ? ' · ' + waitChip(w) : ''}</span></span>
-        <div class="ratebar"><i style="width:${s.rate||0}%"></i></div>
-        <span class="num" style="font-size:13px">${s.rate===null?'—':s.rate+'%'}</span>
-      </button>`; }).join('')}</div>` : `<div class="empty"><h3>No recommenders yet</h3><p>Add the people writing your letters — you'll track who you've asked, confirmed, and heard back from.</p></div>`}
+      <div class="panel-hd"><h2>Recommenders</h2><span class="sub">${recs.length} total</span><button type="button" class="btn" id="dash-addrec">＋ New recommender</button></div>
+      ${recs.length ? recs.map(recCard).join('') : `<div class="empty"><h3>No recommenders yet</h3><p>Add the people writing your letters, then tick the universities each one writes for.</p></div>`}
     </section>` };
 }
 
@@ -2058,7 +2119,7 @@ function sheetApp(existing, focusDocId) {
       ${a.programmeFacts?.length ? `<section aria-label="Verified programme details"><h3>Programme details · checked ${esc(a.informationCheckedAt || '19 October 2026')}</h3>${a.programmeFacts.map(f => `<div class="proposal-note"><b>${esc(f.title)}</b><span>${esc(f.text)}</span><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Official source ↗</a></div>`).join('')}</section>` : ''}
       ${checklistFieldHTML}
       ${existing ? `<div class="fld"><label>Recommendation letters · ${lts.length}</label>
-        ${lts.length ? lts.map(l => `<div class="letterrow"><span class="lnm"><b>${esc(recName(l.recommenderId))}</b> — ${LETTER_STATUS.find(s=>s[0]===l.status)?.[1]||l.status}</span>
+        ${lts.length ? lts.map(l => `<div class="letterrow">${letterTick(l, recName(l.recommenderId), '')}
           <button type="button" class="iconbtn" data-app-editletter="${l.id}" aria-label="Edit letter from ${esc(recName(l.recommenderId))}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/></svg></button></div>`).join('')
           : '<p class="hint" style="margin:0">No recommenders linked yet.</p>'}
         <div class="letter-actions"><button type="button" class="btn" id="a-addletter" ${availableRecs.length ? '' : 'disabled'}>＋ Link existing recommender</button><button type="button" class="btn" id="a-addrec">＋ New recommender</button></div></div>`
@@ -2166,7 +2227,6 @@ function wireMailPanel(root, a) {
 /* ============================ recommender & letter sheets ============================ */
 function sheetRec(existing, presetAppId = '') {
   const r = existing ? { ...existing } : { id: null, name: '', email: '', title: '', notes: '', lastEmailSentAt: '', lastResponseAt: '' };
-  const lts = existing ? state.letters.filter(l => l.recommenderId === r.id) : [];
   const w = recWaiting(r);
   openSheet(`
     <div class="sheet-hd"><h2>${existing ? 'Edit recommender' : 'New recommender'}</h2>${closeIcon}</div>
@@ -2189,12 +2249,6 @@ function sheetRec(existing, presetAppId = '') {
         </div>
         <p class="hint" id="r-wait-hint" style="margin:0">${w !== null ? `Waiting <b class="num">${w}</b> day${w===1?'':'s'} for a reply.` : (r.lastEmailSentAt ? 'They\'ve replied since the last email sent.' : '')}</p></div>
       <div class="fld"><label for="r-notes">Notes</label><textarea id="r-notes" class="inp" rows="2">${esc(r.notes)}</textarea></div>
-      ${existing ? `<div class="fld"><label>Letters</label>
-        ${lts.length ? lts.map(l => { const app = state.apps.find(x=>x.id===l.applicationId);
-            return `<div class="letterrow"><span class="lnm"><b>${esc(app?app.school:'—')}</b> — ${LETTER_STATUS.find(s=>s[0]===l.status)?.[1]||l.status}</span>
-              <button type="button" class="iconbtn" data-editletter="${l.id}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/></svg></button></div>`; }).join('')
-          : '<p class="hint" style="margin:0">No letters yet.</p>'}
-        <button type="button" class="btn" id="r-addletter" style="text-align:left;margin-top:4px">＋ Ask for a letter</button></div>` : ''}
     </div>${errSlot}
     <div class="sheet-ft">${existing ? `<button class="btn danger" id="r-del">Delete</button>` : ''}
       <button class="btn pri" id="r-save">${existing ? 'Save changes' : 'Add recommender'}</button></div>`, (root) => {
@@ -2214,7 +2268,7 @@ function sheetRec(existing, presetAppId = '') {
         lastEmailSentAt: sentInp.value || '', lastResponseAt: respInp.value || '', notes: $('#r-notes', root).value.trim() };
       state.recommenders = existing ? state.recommenders.map(x => x.id === rec.id ? rec : x) : [...state.recommenders, rec];
       persistRecs(); closeSheet(); render();
-      if (!existing) sheetLetter(null, rec.id, presetAppId);
+      if (!existing) { if (presetAppId) sheetLetter(null, rec.id, presetAppId); else sheetUniversities(rec); }
     } catch (err) { sheetError(root, 'Could not save: ' + (err && err.message || err)); } });
     const del = $('#r-del', root);
     del && del.addEventListener('click', () => {
@@ -2223,10 +2277,31 @@ function sheetRec(existing, presetAppId = '') {
       state.letters = state.letters.filter(l => l.recommenderId !== r.id);
       persistRecs(); persistLetters(); closeSheet(); render();
     });
-    $('#r-addletter', root)?.addEventListener('click', () => sheetLetter(null, r.id));
-    $$('[data-editletter]', root).forEach(b => b.addEventListener('click', () => {
-      const l = state.letters.find(x => x.id === b.dataset.editletter); if (l) sheetLetter(l);
-    }));
+  });
+}
+
+/** Every university one recommender writes for, ticked in one go. */
+function sheetUniversities(r) {
+  const linked = new Set(state.letters.filter(l => l.recommenderId === r.id).map(l => l.applicationId));
+  const apps = state.apps.filter(a => OPEN_STATUSES.has(a.status) || linked.has(a.id))
+    .sort((a,b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  openSheet(`
+    <div class="sheet-hd"><h2>Universities for ${esc(r.name)}</h2>${closeIcon}</div>
+    <div class="sheet-bd">
+      ${apps.length ? `<p class="hint" style="margin:0 0 6px">Tick every university this person writes for. Unticking one removes its letter, including dates and notes.</p>
+      ${apps.map(a => `<div class="letterrow"><label class="lettertick"><input type="checkbox" data-uni="${a.id}" ${linked.has(a.id) ? 'checked' : ''}>
+        <span class="lt-txt"><b>${esc(a.school)}</b>${lettersChip(a)}</span><span class="lt-when">${a.deadline ? esc(dstamp(a.deadline)) : 'no deadline set'}</span></label></div>`).join('')}`
+      : '<p class="hint" style="margin:0">No open applications yet. Add an application first.</p>'}
+    </div>${errSlot}
+    <div class="sheet-ft"><button class="btn pri" id="u-save">Save</button></div>`, (root) => {
+    $('#u-save', root).addEventListener('click', () => {
+      const boxes = $$('[data-uni]', root);
+      const removed = new Set(boxes.filter(b => !b.checked && linked.has(b.dataset.uni)).map(b => b.dataset.uni));
+      const added = boxes.filter(b => b.checked && !linked.has(b.dataset.uni)).map(b => ({ id: uid(), recommenderId: r.id,
+        applicationId: b.dataset.uni, status: 'asked', askedAt: '', submittedAt: '', method: 'portal', notes: '' }));
+      state.letters = [...state.letters.filter(l => l.recommenderId !== r.id || !removed.has(l.applicationId)), ...added];
+      persistLetters(); closeSheet(); render();
+    });
   });
 }
 
@@ -2416,10 +2491,22 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]') || e.target === scrim()) { closeSheet(); return; }
   const oa = e.target.closest('[data-openapp]');
   if (oa) { const a = state.apps.find(x => x.id === oa.dataset.openapp); if (a) sheetApp(a); return; }
+  const ru = e.target.closest('[data-recunis]');
+  if (ru) { const r = state.recommenders.find(x => x.id === ru.dataset.recunis); if (r) sheetUniversities(r); return; }
+  const ol = e.target.closest('[data-openletter]');
+  if (ol) { const l = state.letters.find(x => x.id === ol.dataset.openletter); if (l) sheetLetter(l); return; }
   const or = e.target.closest('[data-openrec]');
   if (or) { const r = state.recommenders.find(x => x.id === or.dataset.openrec); if (r) sheetRec(r); return; }
   if (e.target.closest('#dash-add')) { sheetApp(null); return; }
   if (e.target.closest('#dash-addrec')) { sheetRec(null); return; }
+});
+document.addEventListener('change', (e) => {
+  const box = e.target.closest('[data-lettersent]');
+  if (!box) return;
+  const id = box.dataset.lettersent, inSheet = sheetEl().contains(box);
+  setLetterSent(id, box.checked);
+  if (inSheet) box.closest('.lettertick').querySelector('.lt-when').outerHTML = letterWhen(state.letters.find(l => l.id === id));
+  else $(`[data-lettersent="${id}"]`)?.focus({ preventScroll: true });
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && scrim().classList.contains('on')) closeSheet(); });
 $('#addTop').addEventListener('click', () => sheetApp(null));
