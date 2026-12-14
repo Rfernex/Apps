@@ -627,6 +627,7 @@ main{flex:1;min-width:0}
 .approw .nm .row-chips .proposal-chip{margin-top:0}
 .approw .nm .gre-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--neg-soft);color:var(--neg);font-size:11px;font-weight:700;line-height:1.4}
 .approw .nm .gre-chip.rec{background:transparent;border:1px dashed var(--warn);color:var(--warn)}
+.approw .nm .letters-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;background:var(--surface-3);color:var(--ink-2);font-size:11px;font-weight:700;line-height:1.4}
 .proposal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line)}
 .proposal-tools .hint{margin:0 0 0 4px}
 .proposal-note{padding:12px 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--accent-soft);margin-bottom:14px}
@@ -1558,8 +1559,13 @@ function greChip(a) {
   if (a.greRequirement === 'recommended') return '<span class="gre-chip rec">GRE recommended</span>';
   return '';
 }
+/* Schools whose portal contacts the referees only once the application is submitted. */
+const LETTERS_ON_SUBMISSION = new Set(['ucl', 'nhh', 'uio', 'bgse', 'barcelona', 'lmu']);
+function lettersChip(a) {
+  return LETTERS_ON_SUBMISSION.has(a.id) ? '<span class="letters-chip">Letters asked on submission</span>' : '';
+}
 function rowChips(a, withProposal) {
-  const chips = greChip(a) + (withProposal ? proposalChip(a) : '');
+  const chips = greChip(a) + lettersChip(a) + (withProposal ? proposalChip(a) : '');
   return chips ? `<span class="row-chips">${chips}</span>` : '';
 }
 function proposalChip(a) {
@@ -2010,6 +2016,7 @@ function sheetApp(existing, focusDocId) {
     <div class="sheet-hd"><h2>${existing ? esc(existing.school) : 'New application'}</h2>${closeIcon}</div>
     <div class="sheet-bd">
       ${proposal ? `<div class="proposal-note"><b>${proposal.supervisorFirst ? 'Supervisor-first research proposal' : 'Detailed research proposal required with application'}</b><span>${esc(proposal.detail)}</span><br><a href="${esc(proposal.source)}" target="_blank" rel="noopener noreferrer">Official requirement ↗</a></div>` : ''}
+      ${LETTERS_ON_SUBMISSION.has(a.id) ? '<div class="proposal-note"><b>Letters asked on submission</b><span>Referees are only contacted once you submit.</span></div>' : ''}
       <div class="row2">
         <div class="fld"><label for="a-school">School</label><input id="a-school" class="inp" type="text" value="${esc(a.school)}" data-autofocus></div>
         <div class="fld"><label for="a-program">Program</label><input id="a-program" class="inp" type="text" value="${esc(a.program)}" placeholder="e.g. PhD in Economics"></div>
