@@ -1608,7 +1608,7 @@ function greChip(a) {
   return '';
 }
 /* Schools whose portal contacts the referees only once the application is submitted. */
-const LETTERS_ON_SUBMISSION = new Set(['ucl', 'nhh', 'uio', 'bgse', 'barcelona', 'lmu']);
+const LETTERS_ON_SUBMISSION = new Set(['ucl', 'nhh', 'uio', 'bgse', 'barcelona', 'lmu', 'bi_oslo', 'ubc']);
 function lettersChip(a) {
   return LETTERS_ON_SUBMISSION.has(a.id) ? '<span class="letters-chip">Letters asked on submission</span>' : '';
 }
