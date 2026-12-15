@@ -1,6 +1,6 @@
 // Generated from data/research-fit.json.
 window.PHD_RESEARCH = {
-  "checkedAt": "2026-10-19; Johns Hopkins refocused on cash transfers 2026-11-06; self-employment refocus and six new programmes 2026-12-15",
+  "checkedAt": "2026-10-19; Johns Hopkins refocused on cash transfers 2026-11-06; self-employment refocus and six new programmes 2026-12-15; profile-based additions 2026-12-15",
   "abstractPolicy": "Original abstracts are linked directly to the publisher or author source. Full text is reproduced only with a verified reuse licence and labelled as verbatim. No AI-written abstract summaries are shown. Research-fit comments are our assessments, not statements by the researchers.",
   "people": [
     {
@@ -190,6 +190,80 @@ window.PHD_RESEARCH = {
         }
       ],
       "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed."
+    },
+    {
+      "school": "uzh",
+      "name": "Florian Scheuer",
+      "url": "https://www.econ.uzh.ch/en/people/faculty/scheuer.html",
+      "affiliation": "University of Zurich · Economics",
+      "tags": [
+        "Optimal taxation",
+        "Occupational choice",
+        "Entrepreneurship"
+      ],
+      "fit": "Very close fit for the theory side: how taxes should treat entrepreneurs and wage earners when people choose their occupation, the policy question behind your thesis.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Redistributive Taxation in the Roy Model",
+          "authors": "Casey Rothschild, Florian Scheuer",
+          "year": 2013,
+          "venue": "The Quarterly Journal of Economics 128(2), 623–668",
+          "url": "https://doi.org/10.1093/qje/qjs076",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjs076",
+          "verificationSource": "https://doi.org/10.1093/qje/qjs076",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Entrepreneurial Taxation with Endogenous Entry",
+          "authors": "Florian Scheuer",
+          "year": 2014,
+          "venue": "American Economic Journal: Economic Policy 6(2), 126–163",
+          "url": "https://doi.org/10.1257/pol.6.2.126",
+          "abstractUrl": "https://doi.org/10.1257/pol.6.2.126",
+          "verificationSource": "https://doi.org/10.1257/pol.6.2.126",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "uzh",
+      "name": "Lorenzo Casaburi",
+      "url": "https://www.ubscenter.uzh.ch/en/research/casaburi.html",
+      "affiliation": "University of Zurich · Economics",
+      "tags": [
+        "Development",
+        "Insurance",
+        "Markets"
+      ],
+      "fit": "A broader fit: experiments on insurance and market structure for small producers in Kenya, close to the question of insuring the self-employed.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Time versus State in Insurance: Experimental Evidence from Contract Farming in Kenya",
+          "authors": "Lorenzo Casaburi, Jack Willis",
+          "year": 2018,
+          "venue": "American Economic Review 108(12), 3778–3813",
+          "url": "https://doi.org/10.1257/aer.20171526",
+          "abstractUrl": "https://doi.org/10.1257/aer.20171526",
+          "verificationSource": "https://doi.org/10.1257/aer.20171526",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Using Individual-Level Randomized Treatment to Learn about Market Structure",
+          "authors": "Lorenzo Casaburi, Tristan Reed",
+          "year": 2022,
+          "venue": "American Economic Journal: Applied Economics 14(4), 58–90",
+          "url": "https://doi.org/10.1257/app.20200306",
+          "abstractUrl": "https://doi.org/10.1257/app.20200306",
+          "verificationSource": "https://doi.org/10.1257/app.20200306",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
     },
     {
       "school": "iheid",
@@ -542,6 +616,82 @@ window.PHD_RESEARCH = {
       "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed."
     },
     {
+      "school": "ucl",
+      "name": "Attila Lindner",
+      "url": "https://www.ucl.ac.uk/economics/people/academic-and-teaching-staff",
+      "affiliation": "UCL · Economics",
+      "tags": [
+        "Labour",
+        "Minimum wage",
+        "Reallocation across firms"
+      ],
+      "fit": "Good fit for job flows: how a labour market policy moves workers between firms and changes which jobs exist, with large administrative data.",
+      "caution": "Listed on the UCL staff directory, which refuses automated reading; a UCL news item from January 2026 names him as a professor. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "The Effect of Minimum Wages on Low-Wage Jobs",
+          "authors": "Doruk Cengiz, Arindrajit Dube, Attila Lindner, Ben Zipperer",
+          "year": 2019,
+          "venue": "The Quarterly Journal of Economics 134(3), 1405–1454",
+          "url": "https://doi.org/10.1093/qje/qjz014",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjz014",
+          "verificationSource": "https://doi.org/10.1093/qje/qjz014",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Reallocation Effects of the Minimum Wage",
+          "authors": "Christian Dustmann, Attila Lindner, Uta Schönberg, Matthias Umkehrer, Philipp vom Berge",
+          "year": 2022,
+          "venue": "The Quarterly Journal of Economics 137(1), 267–328",
+          "url": "https://doi.org/10.1093/qje/qjab028",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjab028",
+          "verificationSource": "https://doi.org/10.1093/qje/qjab028",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
+          "dateNote": "Crossref first-publication year is 2021; journal issue year is 2022."
+        }
+      ]
+    },
+    {
+      "school": "ucl",
+      "name": "Uta Schönberg",
+      "url": "https://www.ucl.ac.uk/economics/people/academic-and-teaching-staff",
+      "affiliation": "UCL · Economics",
+      "tags": [
+        "Labour",
+        "Matched employer-employee data",
+        "Job search"
+      ],
+      "fit": "Close to your work with Robin: how firms and job networks shape wages and worker moves, measured in German matched employer-employee data.",
+      "caution": "Listed on the UCL staff directory as Professor and Deputy Director of CReAM; the page refuses automated reading. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Referral-based Job Search Networks",
+          "authors": "Christian Dustmann, Albrecht Glitz, Uta Schönberg, Herbert Brücker",
+          "year": 2016,
+          "venue": "The Review of Economic Studies 83(2), 514–546",
+          "url": "https://doi.org/10.1093/restud/rdv045",
+          "abstractUrl": "https://doi.org/10.1093/restud/rdv045",
+          "verificationSource": "https://doi.org/10.1093/restud/rdv045",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Reallocation Effects of the Minimum Wage",
+          "authors": "Christian Dustmann, Attila Lindner, Uta Schönberg, Matthias Umkehrer, Philipp vom Berge",
+          "year": 2022,
+          "venue": "The Quarterly Journal of Economics 137(1), 267–328",
+          "url": "https://doi.org/10.1093/qje/qjab028",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjab028",
+          "verificationSource": "https://doi.org/10.1093/qje/qjab028",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
+          "dateNote": "Crossref first-publication year is 2021; journal issue year is 2022."
+        }
+      ]
+    },
+    {
       "school": "bocconi",
       "name": "Tito Boeri",
       "url": "https://www.unibocconi.it/en/faculty/tito-michele-boeri",
@@ -621,43 +771,6 @@ window.PHD_RESEARCH = {
     },
     {
       "school": "bocconi",
-      "name": "Giulia Giupponi",
-      "url": "https://faculty.unibocconi.eu/giuliagiupponi",
-      "affiliation": "Bocconi · Social and Political Sciences (Public Economics)",
-      "tags": [
-        "Public economics",
-        "Self-employment",
-        "Income effects"
-      ],
-      "fit": "Direct match: co-author of the solo self-employment paper your statement cites, with work on how large transfers change labour supply.",
-      "caution": "You already work with her on the pension reform project. Availability to supervise new students is not confirmed.",
-      "papers": [
-        {
-          "title": "Solo Self-Employment and Alternative Work Arrangements: A Cross-Country Perspective on the Changing Composition of Jobs",
-          "authors": "Tito Boeri, Giulia Giupponi, Alan B. Krueger, Stephen Machin",
-          "year": 2020,
-          "venue": "Journal of Economic Perspectives 34(1), 170–195",
-          "url": "https://doi.org/10.1257/jep.34.1.170",
-          "abstractUrl": "https://doi.org/10.1257/jep.34.1.170",
-          "verificationSource": "https://doi.org/10.1257/jep.34.1.170",
-          "verifiedAt": "2026-12-15",
-          "verificationNote": "Title and author metadata checked against the registered Crossref record."
-        },
-        {
-          "title": "When Income Effects Are Large: Labor Supply Responses and the Value of Welfare Transfers",
-          "authors": "Giulia Giupponi",
-          "year": 2019,
-          "venue": "CEP Discussion Paper 1651 (LSE)",
-          "url": "https://researchonline.lse.ac.uk/id/eprint/103424",
-          "abstractUrl": "https://researchonline.lse.ac.uk/id/eprint/103424",
-          "verificationSource": "https://researchonline.lse.ac.uk/id/eprint/103424",
-          "verifiedAt": "2026-12-15",
-          "verificationNote": "Title and author metadata checked against the registered Crossref record."
-        }
-      ]
-    },
-    {
-      "school": "bocconi",
       "name": "Thomas Le Barbanchon",
       "url": "https://sites.google.com/site/tlebarbanchon",
       "affiliation": "Bocconi · Economics",
@@ -691,6 +804,43 @@ window.PHD_RESEARCH = {
           "verifiedAt": "2026-12-15",
           "verificationNote": "Title and author metadata checked against the registered Crossref record.",
           "dateNote": "Crossref first-publication year is 2020; journal issue year 2021."
+        }
+      ]
+    },
+    {
+      "school": "bocconi",
+      "name": "Nicola Pavoni",
+      "url": "https://faculty.unibocconi.eu/nicolapavoni",
+      "affiliation": "Bocconi University · Economics",
+      "tags": [
+        "Welfare programmes",
+        "Unemployment insurance",
+        "Dynamic contracts"
+      ],
+      "fit": "Close fit for the insurance design question: how welfare and unemployment programmes should combine benefits, job search and work requirements when effort cannot be observed.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Optimal Welfare-to-Work Programs",
+          "authors": "Nicola Pavoni, Giovanni L. Violante",
+          "year": 2007,
+          "venue": "The Review of Economic Studies 74(1), 283–318",
+          "url": "https://doi.org/10.1111/j.1467-937x.2007.00422.x",
+          "abstractUrl": "https://doi.org/10.1111/j.1467-937x.2007.00422.x",
+          "verificationSource": "https://doi.org/10.1111/j.1467-937x.2007.00422.x",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Search and Work in Optimal Welfare Programs",
+          "authors": "Nicola Pavoni, Ofer Setty, Giovanni L. Violante",
+          "year": 2013,
+          "venue": "NBER Working Paper 18666",
+          "url": "https://doi.org/10.3386/w18666",
+          "abstractUrl": "https://doi.org/10.3386/w18666",
+          "verificationSource": "https://doi.org/10.3386/w18666",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
         }
       ]
     },
@@ -931,6 +1081,43 @@ window.PHD_RESEARCH = {
       "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed."
     },
     {
+      "school": "barcelona",
+      "name": "Jan Eeckhout",
+      "url": "https://bse.eu/people/eeckhout-jan",
+      "affiliation": "UPF and Barcelona School of Economics · ICREA Research Professor",
+      "tags": [
+        "Sorting",
+        "Labour market power",
+        "Macro-labour"
+      ],
+      "fit": "Good fit for the worker–firm sorting side of your work with Robin: theory of how workers and firms match and what wages reveal about it.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Sorting and Decentralized Price Competition",
+          "authors": "Jan Eeckhout, Philipp Kircher",
+          "year": 2010,
+          "venue": "Econometrica 78(2), 539–574",
+          "url": "https://doi.org/10.3982/ecta7953",
+          "abstractUrl": "https://doi.org/10.3982/ecta7953",
+          "verificationSource": "https://doi.org/10.3982/ecta7953",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Identifying Sorting—In Theory",
+          "authors": "Jan Eeckhout, Philipp Kircher",
+          "year": 2011,
+          "venue": "The Review of Economic Studies 78(3), 872–906",
+          "url": "https://doi.org/10.1093/restud/rdq034",
+          "abstractUrl": "https://doi.org/10.1093/restud/rdq034",
+          "verificationSource": "https://doi.org/10.1093/restud/rdq034",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
       "school": "smu",
       "name": "Christine Ho",
       "url": "https://faculty.smu.edu.sg/profile/christine-ho-2061",
@@ -1049,44 +1236,6 @@ window.PHD_RESEARCH = {
     },
     {
       "school": "nhh",
-      "name": "Bertil Tungodden",
-      "url": "https://www.nhh.no/en/employees/faculty/bertil-tungodden/",
-      "affiliation": "NHH · Economics / FAIR",
-      "tags": [
-        "Political economy",
-        "Public economics",
-        "Redistribution preferences"
-      ],
-      "fit": "Strong fit for experimental work on fairness, deservingness and public acceptance of income redistribution.",
-      "papers": [
-        {
-          "title": "Cutthroat Capitalism versus Cuddly Socialism: Are Americans More Meritocratic and Efficiency-Seeking than Scandinavians?",
-          "authors": "Ingvild Almås, Alexander W. Cappelen, Bertil Tungodden",
-          "year": 2020,
-          "venue": "Journal of Political Economy · author manuscript linked",
-          "url": "https://www.nhh.no/contentassets/fdba1c2504544d738d84f3230e07b7dd/cutthroath.pdf",
-          "abstractUrl": "https://www.nhh.no/contentassets/fdba1c2504544d738d84f3230e07b7dd/cutthroath.pdf",
-          "verificationSource": "https://doi.org/10.2139/ssrn.2879358",
-          "verifiedAt": "2026-10-19",
-          "verificationNote": "Title and author metadata checked against the registered Crossref record."
-        },
-        {
-          "title": "Fairness and limited information: Are people Bayesian meritocrats?",
-          "authors": "Alexander W. Cappelen, Thomas de Haan, Bertil Tungodden",
-          "year": 2024,
-          "venue": "Journal of Public Economics",
-          "url": "https://openaccess.nhh.no/nhh-xmlui/handle/11250/2997661",
-          "abstractUrl": "https://doi.org/10.1016/j.jpubeco.2024.105097",
-          "verificationSource": "https://doi.org/10.1016/j.jpubeco.2024.105097",
-          "verifiedAt": "2026-10-19",
-          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
-          "dateNote": "Crossref first-publication year; journal issue year can differ."
-        }
-      ],
-      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed."
-    },
-    {
-      "school": "nhh",
       "name": "Aline Bütikofer",
       "url": "https://www.nhh.no/en/employees/faculty/aline-buetikofer",
       "affiliation": "NHH · Economics",
@@ -1117,6 +1266,80 @@ window.PHD_RESEARCH = {
           "url": "https://doi.org/10.1162/rest_a_00790",
           "abstractUrl": "https://doi.org/10.1162/rest_a_00790",
           "verificationSource": "https://doi.org/10.1162/rest_a_00790",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "nhh",
+      "name": "Andreas Haller",
+      "url": "https://www.nhh.no/en/employees/faculty/andreas-haller/",
+      "affiliation": "NHH · Economics (tenure-track Assistant Professor)",
+      "tags": [
+        "Social insurance",
+        "Public economics",
+        "Labour"
+      ],
+      "fit": "Close fit for the welfare side: optimal design of disability insurance, pensions and unemployment insurance, combining theory with quasi-experimental evidence.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Designing Disability Insurance Reforms: Tightening Eligibility Rules or Reducing Benefits?",
+          "authors": "Andreas Haller, Stefan Staubli, Josef Zweimüller",
+          "year": 2024,
+          "venue": "Econometrica 92(1), 79–110",
+          "url": "https://doi.org/10.3982/ecta19021",
+          "abstractUrl": "https://doi.org/10.3982/ecta19021",
+          "verificationSource": "https://doi.org/10.3982/ecta19021",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Welfare Effects of Pension Reforms",
+          "authors": "Andreas Haller",
+          "year": 2019,
+          "venue": "Working paper (CESifo Area Conference on Public Economics 2020)",
+          "url": "https://www.cesifo.org/sites/default/files/events/2020/pe20_Haller.pdf",
+          "abstractUrl": "https://www.cesifo.org/sites/default/files/events/2020/pe20_Haller.pdf",
+          "verificationSource": "https://www.cesifo.org/sites/default/files/events/2020/pe20_Haller.pdf",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Working paper without a Crossref record; title and authors checked against the linked file."
+        }
+      ]
+    },
+    {
+      "school": "nhh",
+      "name": "Alexander Willén",
+      "url": "https://www.nhh.no/en/employees/faculty/alexander-l.p.-willen",
+      "affiliation": "NHH · Economics",
+      "tags": [
+        "Labour",
+        "Wage setting",
+        "Register data"
+      ],
+      "fit": "Good fit for wage setting and labour market structure with Norwegian registers: unions, employer power and how wages are determined.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Union Membership and Native-Immigrant Labour Market Gaps",
+          "authors": "Samuel Dodini, Alexander Willén, Julia Li Zhu",
+          "year": 2026,
+          "venue": "The Economic Journal (advance article)",
+          "url": "https://doi.org/10.1093/ej/ueag138",
+          "abstractUrl": "https://doi.org/10.1093/ej/ueag138",
+          "verificationSource": "https://doi.org/10.1093/ej/ueag138",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Monopsony, Job Tasks, and Labor Market Concentration",
+          "authors": "Samuel Dodini, Michael Lovenheim, Kjell G. Salvanes, Alexander Willén",
+          "year": 2023,
+          "venue": "NBER Working Paper 30823",
+          "url": "https://doi.org/10.3386/w30823",
+          "abstractUrl": "https://doi.org/10.3386/w30823",
+          "verificationSource": "https://doi.org/10.3386/w30823",
           "verifiedAt": "2026-12-15",
           "verificationNote": "Title and author metadata checked against the registered Crossref record."
         }
@@ -1434,6 +1657,43 @@ window.PHD_RESEARCH = {
       ]
     },
     {
+      "school": "lmu",
+      "name": "Arthur Seibold",
+      "url": "https://www.econ.lmu.de/de/personen/kontaktseite/kontaktseite_8192.html",
+      "affiliation": "LMU Munich · Economics",
+      "tags": [
+        "Public economics",
+        "Labour",
+        "Pensions and taxes"
+      ],
+      "fit": "Good fit for policy discontinuities: how people respond to thresholds in pension and tax rules, the same kind of design as your planned age-based RDD.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Reference Points for Retirement Behavior: Evidence from German Pension Discontinuities",
+          "authors": "Arthur Seibold",
+          "year": 2021,
+          "venue": "American Economic Review 111(4), 1126–1165",
+          "url": "https://doi.org/10.1257/aer.20191136",
+          "abstractUrl": "https://doi.org/10.1257/aer.20191136",
+          "verificationSource": "https://doi.org/10.1257/aer.20191136",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Bunching and Adjustment Costs: Evidence from Cypriot Tax Reforms",
+          "authors": "Panos Mavrokonstantis, Arthur Seibold",
+          "year": 2022,
+          "venue": "Journal of Public Economics 214, 104727",
+          "url": "https://doi.org/10.1016/j.jpubeco.2022.104727",
+          "abstractUrl": "https://doi.org/10.1016/j.jpubeco.2022.104727",
+          "verificationSource": "https://doi.org/10.1016/j.jpubeco.2022.104727",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
       "school": "copenhagen",
       "name": "Claus Thustrup Kreiner",
       "url": "https://www.econ.ku.dk/cebi/staff/",
@@ -1609,6 +1869,43 @@ window.PHD_RESEARCH = {
       ]
     },
     {
+      "school": "jhu",
+      "name": "Michael Keane",
+      "url": "https://carey.jhu.edu/faculty/michael-keane-phd",
+      "affiliation": "Johns Hopkins · Carey Business School, listed with the Department of Economics",
+      "tags": [
+        "Labour supply",
+        "Structural models",
+        "Welfare programmes"
+      ],
+      "fit": "Close fit for the structural part: estimated models of labour supply under taxes and of taking up several welfare programmes at once.",
+      "caution": "His main post is at the Carey Business School; the economics department lists him as joint faculty. Check whether he can supervise economics PhD students.",
+      "papers": [
+        {
+          "title": "Labor Supply and Taxes: A Survey",
+          "authors": "Michael P. Keane",
+          "year": 2011,
+          "venue": "Journal of Economic Literature 49(4), 961–1075",
+          "url": "https://doi.org/10.1257/jel.49.4.961",
+          "abstractUrl": "https://doi.org/10.1257/jel.49.4.961",
+          "verificationSource": "https://doi.org/10.1257/jel.49.4.961",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "A Structural Model of Multiple Welfare Program Participation and Labor Supply",
+          "authors": "Michael Keane, Robert Moffitt",
+          "year": 1998,
+          "venue": "International Economic Review 39(3), 553–589",
+          "url": "https://doi.org/10.2307/2527390",
+          "abstractUrl": "https://doi.org/10.2307/2527390",
+          "verificationSource": "https://doi.org/10.2307/2527390",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
       "school": "mcgill",
       "name": "Fabian Lange",
       "url": "https://www.mcgill.ca/economics/fabian-lange",
@@ -1678,6 +1975,80 @@ window.PHD_RESEARCH = {
           "url": "https://doi.org/10.1111/1475-5890.12200",
           "abstractUrl": "https://doi.org/10.1111/1475-5890.12200",
           "verificationSource": "https://doi.org/10.1111/1475-5890.12200",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "mcgill",
+      "name": "Markus Poschke",
+      "url": "https://www.mcgill.ca/economics/markus-poschke",
+      "affiliation": "McGill University · Economics",
+      "tags": [
+        "Entrepreneurship",
+        "Occupational choice",
+        "Firm dynamics"
+      ],
+      "fit": "Very close fit for your thesis: models of who chooses to become an entrepreneur rather than a wage worker, and why the size of firms and the share of self-employed differ across countries.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Who becomes an entrepreneur? Labor market prospects and occupational choice",
+          "authors": "Markus Poschke",
+          "year": 2013,
+          "venue": "Journal of Economic Dynamics and Control 37(3), 693–710",
+          "url": "https://doi.org/10.1016/j.jedc.2012.11.003",
+          "abstractUrl": "https://doi.org/10.1016/j.jedc.2012.11.003",
+          "verificationSource": "https://doi.org/10.1016/j.jedc.2012.11.003",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "The Firm Size Distribution across Countries and Skill-Biased Change in Entrepreneurial Technology",
+          "authors": "Markus Poschke",
+          "year": 2018,
+          "venue": "American Economic Journal: Macroeconomics 10(3), 1–41",
+          "url": "https://doi.org/10.1257/mac.20140181",
+          "abstractUrl": "https://doi.org/10.1257/mac.20140181",
+          "verificationSource": "https://doi.org/10.1257/mac.20140181",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "mcgill",
+      "name": "Francesco Amodio",
+      "url": "https://www.mcgill.ca/economics/francesco-amodio",
+      "affiliation": "McGill University · Economics",
+      "tags": [
+        "Labour",
+        "Development",
+        "Self-employment"
+      ],
+      "fit": "Very close fit: how employer power in local labour markets pushes workers into self-employment in a developing economy, and how firms organise their workforce, using personnel and firm data.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Labor Market Power, Self-Employment, and Development",
+          "authors": "Francesco Amodio, Pamela Medina, Monica Morlacco",
+          "year": 2025,
+          "venue": "American Economic Review 115(9), 3014–3057",
+          "url": "https://doi.org/10.1257/aer.20230490",
+          "abstractUrl": "https://doi.org/10.1257/aer.20230490",
+          "verificationSource": "https://doi.org/10.1257/aer.20230490",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Input Allocation, Workforce Management and Productivity Spillovers: Evidence from Personnel Data",
+          "authors": "Francesco Amodio, Miguel A. Martinez-Carrasco",
+          "year": 2018,
+          "venue": "The Review of Economic Studies 85(4), 1937–1970",
+          "url": "https://doi.org/10.1093/restud/rdy010",
+          "abstractUrl": "https://doi.org/10.1093/restud/rdy010",
+          "verificationSource": "https://doi.org/10.1093/restud/rdy010",
           "verifiedAt": "2026-12-15",
           "verificationNote": "Title and author metadata checked against the registered Crossref record."
         }
@@ -1826,6 +2197,80 @@ window.PHD_RESEARCH = {
           "url": "https://doi.org/10.1016/j.labeco.2015.09.001",
           "abstractUrl": "https://doi.org/10.1016/j.labeco.2015.09.001",
           "verificationSource": "https://doi.org/10.1016/j.labeco.2015.09.001",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "uio",
+      "name": "Hans A. Holter",
+      "url": "https://www.sv.uio.no/econ/english/people/aca/hansholt/",
+      "affiliation": "University of Oslo · Economics",
+      "tags": [
+        "Macro public finance",
+        "Taxes",
+        "Labour supply"
+      ],
+      "fit": "Fit for the general equilibrium step of your project: quantitative models of how tax design changes household labour supply.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "How do tax progressivity and household heterogeneity affect Laffer curves?",
+          "authors": "Hans A. Holter, Dirk Krueger, Serhiy Stepanchuk",
+          "year": 2019,
+          "venue": "Quantitative Economics 10(4), 1317–1356",
+          "url": "https://doi.org/10.3982/qe653",
+          "abstractUrl": "https://doi.org/10.3982/qe653",
+          "verificationSource": "https://doi.org/10.3982/qe653",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Marriage stability, taxation and aggregate labor supply in the U.S. vs. Europe",
+          "authors": "Indraneel Chakraborty, Hans A. Holter, Serhiy Stepanchuk",
+          "year": 2015,
+          "venue": "Journal of Monetary Economics 72, 1–20",
+          "url": "https://doi.org/10.1016/j.jmoneco.2015.01.001",
+          "abstractUrl": "https://doi.org/10.1016/j.jmoneco.2015.01.001",
+          "verificationSource": "https://doi.org/10.1016/j.jmoneco.2015.01.001",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "uio",
+      "name": "Maxwell Kellogg",
+      "url": "https://www.sv.uio.no/econ/english/people/aca/maxwellk/index.html",
+      "affiliation": "University of Oslo · Economics (Assistant Professor)",
+      "tags": [
+        "Public economics",
+        "Social insurance",
+        "Econometrics"
+      ],
+      "fit": "Fit for social insurance and methods: how much households insure themselves against disability, and how to build credible comparison groups for policy evaluation.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Household self-insurance and the value of disability insurance in the United States",
+          "authors": "Maxwell Kellogg",
+          "year": 2022,
+          "venue": "IFS Working Paper",
+          "url": "https://doi.org/10.1920/wp.ifs.2022.1122",
+          "abstractUrl": "https://doi.org/10.1920/wp.ifs.2022.1122",
+          "verificationSource": "https://doi.org/10.1920/wp.ifs.2022.1122",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Combining Matching and Synthetic Control to Tradeoff Biases From Extrapolation and Interpolation",
+          "authors": "Maxwell Kellogg, Magne Mogstad, Guillaume A. Pouliot, Alexander Torgovitsky",
+          "year": 2021,
+          "venue": "Journal of the American Statistical Association 116(536), 1804–1816",
+          "url": "https://doi.org/10.1080/01621459.2021.1979562",
+          "abstractUrl": "https://doi.org/10.1080/01621459.2021.1979562",
+          "verificationSource": "https://doi.org/10.1080/01621459.2021.1979562",
           "verifiedAt": "2026-12-15",
           "verificationNote": "Title and author metadata checked against the registered Crossref record."
         }
