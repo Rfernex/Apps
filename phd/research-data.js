@@ -1,6 +1,6 @@
 // Generated from data/research-fit.json.
 window.PHD_RESEARCH = {
-  "checkedAt": "2026-10-19; Johns Hopkins refocused on cash transfers 2026-11-06",
+  "checkedAt": "2026-10-19; Johns Hopkins refocused on cash transfers 2026-11-06; self-employment refocus and six new programmes 2026-12-15",
   "abstractPolicy": "Original abstracts are linked directly to the publisher or author source. Full text is reproduced only with a verified reuse licence and labelled as verbatim. No AI-written abstract summaries are shown. Research-fit comments are our assessments, not statements by the researchers.",
   "people": [
     {
@@ -86,7 +86,7 @@ window.PHD_RESEARCH = {
         "Public economics",
         "Cash transfers"
       ],
-      "fit": "Especially relevant for empirical evaluation of family cash benefits, poverty and labour supply; child benefits are not adult UBI.",
+      "fit": "Especially relevant: his paper with Messacar and Stabile evaluates the 2006 Universal Child Care Benefit itself, the setting of your project, with poverty and labour supply outcomes.",
       "papers": [
         {
           "title": "Effects of Child Tax Benefits on Poverty and Labor Supply: Evidence from the Canada Child Benefit and Universal Child Care Benefit",
@@ -425,6 +425,43 @@ window.PHD_RESEARCH = {
       "caution": "Cross-department match: based at Blavatnik, not the Economics department. Confirm whether she can supervise or co-supervise your direct Economics DPhil; research fit is not an assurance of eligibility. The first paper is explicitly preliminary."
     },
     {
+      "school": "oxford",
+      "name": "Abi Adams-Prassl",
+      "url": "https://oubep.econ.ox.ac.uk/people/abi-adams-prassl",
+      "affiliation": "University of Oxford · Economics",
+      "tags": [
+        "Labour",
+        "Gig work",
+        "Self-employment"
+      ],
+      "fit": "Direct match for the self-employment angle: gig work, worker classification and how tax and employment law push work into self-employment.",
+      "caution": "A January 2026 CV lists her as Nuffield Professor of Economics at Oxford; one Cambridge page is out of date. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Rethinking legal taxonomies for the gig economy",
+          "authors": "Abi Adams, Judith Freedman, Jeremias Prassl",
+          "year": 2018,
+          "venue": "Oxford Review of Economic Policy 34(3), 475–494",
+          "url": "https://doi.org/10.1093/oxrep/gry006",
+          "abstractUrl": "https://doi.org/10.1093/oxrep/gry006",
+          "verificationSource": "https://doi.org/10.1093/oxrep/gry006",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Inequality in the impact of the coronavirus shock: Evidence from real time surveys",
+          "authors": "Abi Adams-Prassl, Teodora Boneva, Marta Golin, Christopher Rauh",
+          "year": 2020,
+          "venue": "Journal of Public Economics 189, 104245",
+          "url": "https://doi.org/10.1016/j.jpubeco.2020.104245",
+          "abstractUrl": "https://doi.org/10.1016/j.jpubeco.2020.104245",
+          "verificationSource": "https://doi.org/10.1016/j.jpubeco.2020.104245",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
       "school": "ucl",
       "name": "Imran Rasul",
       "url": "https://profiles.ucl.ac.uk/8235-imran-rasul",
@@ -514,7 +551,7 @@ window.PHD_RESEARCH = {
         "Public economics",
         "Social insurance"
       ],
-      "fit": "Strong fit for employment protection, unemployment insurance and politically feasible welfare reform.",
+      "fit": "Strong fit for employment protection, unemployment insurance and welfare reform, and co-author of the solo self-employment paper your statement cites.",
       "papers": [
         {
           "title": "Two Tier Reforms of Employment Protection: A Honeymoon Effect?",
@@ -581,6 +618,81 @@ window.PHD_RESEARCH = {
         }
       ],
       "caution": "Based in Social and Political Sciences. Confirm supervision access through the Economics and Finance PhD; do not confuse a university-wide match with a guaranteed supervisor in that programme."
+    },
+    {
+      "school": "bocconi",
+      "name": "Giulia Giupponi",
+      "url": "https://faculty.unibocconi.eu/giuliagiupponi",
+      "affiliation": "Bocconi · Social and Political Sciences (Public Economics)",
+      "tags": [
+        "Public economics",
+        "Self-employment",
+        "Income effects"
+      ],
+      "fit": "Direct match: co-author of the solo self-employment paper your statement cites, with work on how large transfers change labour supply.",
+      "caution": "You already work with her on the pension reform project. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Solo Self-Employment and Alternative Work Arrangements: A Cross-Country Perspective on the Changing Composition of Jobs",
+          "authors": "Tito Boeri, Giulia Giupponi, Alan B. Krueger, Stephen Machin",
+          "year": 2020,
+          "venue": "Journal of Economic Perspectives 34(1), 170–195",
+          "url": "https://doi.org/10.1257/jep.34.1.170",
+          "abstractUrl": "https://doi.org/10.1257/jep.34.1.170",
+          "verificationSource": "https://doi.org/10.1257/jep.34.1.170",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "When Income Effects Are Large: Labor Supply Responses and the Value of Welfare Transfers",
+          "authors": "Giulia Giupponi",
+          "year": 2019,
+          "venue": "CEP Discussion Paper 1651 (LSE)",
+          "url": "https://researchonline.lse.ac.uk/id/eprint/103424",
+          "abstractUrl": "https://researchonline.lse.ac.uk/id/eprint/103424",
+          "verificationSource": "https://researchonline.lse.ac.uk/id/eprint/103424",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "bocconi",
+      "name": "Thomas Le Barbanchon",
+      "url": "https://sites.google.com/site/tlebarbanchon",
+      "affiliation": "Bocconi · Economics",
+      "tags": [
+        "Labour",
+        "Unemployment insurance",
+        "Job search"
+      ],
+      "fit": "Good fit for job search and insurance with French administrative data, close to your own data experience.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Unemployment insurance and reservation wages: Evidence from administrative data",
+          "authors": "Thomas Le Barbanchon, Roland Rathelot, Alexandra Roulet",
+          "year": 2019,
+          "venue": "Journal of Public Economics 171, 1–17",
+          "url": "https://doi.org/10.1016/j.jpubeco.2017.05.002",
+          "abstractUrl": "https://doi.org/10.1016/j.jpubeco.2017.05.002",
+          "verificationSource": "https://doi.org/10.1016/j.jpubeco.2017.05.002",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Gender Differences in Job Search: Trading off Commute against Wage",
+          "authors": "Thomas Le Barbanchon, Roland Rathelot, Alexandra Roulet",
+          "year": 2021,
+          "venue": "The Quarterly Journal of Economics 136(1), 381–426",
+          "url": "https://doi.org/10.1093/qje/qjaa033",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjaa033",
+          "verificationSource": "https://doi.org/10.1093/qje/qjaa033",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
+          "dateNote": "Crossref first-publication year is 2020; journal issue year 2021."
+        }
+      ]
     },
     {
       "school": "pse",
@@ -974,6 +1086,43 @@ window.PHD_RESEARCH = {
       "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed."
     },
     {
+      "school": "nhh",
+      "name": "Aline Bütikofer",
+      "url": "https://www.nhh.no/en/employees/faculty/aline-buetikofer",
+      "affiliation": "NHH · Economics",
+      "tags": [
+        "Family policy",
+        "Labour",
+        "Register data"
+      ],
+      "fit": "Fit for family policy evaluation with Norwegian registers, including a new ERC grant (December 2026) on families and welfare policy.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "The Impact of Paid Maternity Leave on Maternal Health",
+          "authors": "Aline Bütikofer, Julie Riise, Meghan M. Skira",
+          "year": 2021,
+          "venue": "American Economic Journal: Economic Policy 13(1), 67–105",
+          "url": "https://doi.org/10.1257/pol.20190022",
+          "abstractUrl": "https://doi.org/10.1257/pol.20190022",
+          "verificationSource": "https://doi.org/10.1257/pol.20190022",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Infant Health Care and Long-Term Outcomes",
+          "authors": "Aline Bütikofer, Katrine V. Løken, Kjell G. Salvanes",
+          "year": 2019,
+          "venue": "The Review of Economics and Statistics 101(2), 341–354",
+          "url": "https://doi.org/10.1162/rest_a_00790",
+          "abstractUrl": "https://doi.org/10.1162/rest_a_00790",
+          "verificationSource": "https://doi.org/10.1162/rest_a_00790",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
       "school": "ubc",
       "name": "David Green",
       "url": "https://economics.ubc.ca/profile/david-green/",
@@ -983,7 +1132,7 @@ window.PHD_RESEARCH = {
         "Labour",
         "Social protection"
       ],
-      "fit": "An unusually direct match: chaired the BC Basic Income Panel. His critical assessment of UBI would help sharpen a proposal against alternative welfare reforms.",
+      "fit": "An unusually direct match: chaired the BC Basic Income Panel and argues for theory-guided quasi-experimental designs. His critical assessment of basic income would help sharpen your proposal against alternative welfare reforms.",
       "papers": [
         {
           "title": "Basic income and the labour market: Labour supply, precarious work and technological change",
@@ -1049,6 +1198,80 @@ window.PHD_RESEARCH = {
         }
       ],
       "caution": "Confirm current supervision availability. Foundational evidence is not a direct estimate of a permanent, nationwide UBI."
+    },
+    {
+      "school": "ubc",
+      "name": "Kevin Milligan",
+      "url": "https://economics.ubc.ca/profile/kevin-milligan",
+      "affiliation": "UBC · Vancouver School of Economics",
+      "tags": [
+        "Public economics",
+        "Child benefits",
+        "Labour"
+      ],
+      "fit": "Direct match for your setting: Canadian child benefits and family policy, and advice on the design of the Canada Child Benefit.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Do Child Tax Benefits Affect the Well-being of Children? Evidence from Canadian Child Benefit Expansions",
+          "authors": "Kevin Milligan, Mark Stabile",
+          "year": 2011,
+          "venue": "American Economic Journal: Economic Policy 3(3), 175–205",
+          "url": "https://doi.org/10.1257/pol.3.3.175",
+          "abstractUrl": "https://doi.org/10.1257/pol.3.3.175",
+          "verificationSource": "https://doi.org/10.1257/pol.3.3.175",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "The Long-Run Impacts of a Universal Child Care Program",
+          "authors": "Michael Baker, Jonathan Gruber, Kevin Milligan",
+          "year": 2019,
+          "venue": "American Economic Journal: Economic Policy 11(3), 1–26",
+          "url": "https://doi.org/10.1257/pol.20170603",
+          "abstractUrl": "https://doi.org/10.1257/pol.20170603",
+          "verificationSource": "https://doi.org/10.1257/pol.20170603",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "ubc",
+      "name": "Raffaele Saggio",
+      "url": "https://economics.ubc.ca/people/economics-faculty",
+      "affiliation": "UBC · Vancouver School of Economics",
+      "tags": [
+        "Labour",
+        "Firms and wages",
+        "Econometrics"
+      ],
+      "fit": "Fit for the methods you used as a research assistant (leave-out variance components in matched employer-employee data) and for dual jobholding, close to your thesis.",
+      "caution": "Affiliation taken from the UBC faculty list and academic calendar. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Leave-Out Estimation of Variance Components",
+          "authors": "Patrick Kline, Raffaele Saggio, Mikkel Sølvsten",
+          "year": 2020,
+          "venue": "Econometrica 88(5), 1859–1898",
+          "url": "https://doi.org/10.3982/ecta16410",
+          "abstractUrl": "https://doi.org/10.3982/ecta16410",
+          "verificationSource": "https://doi.org/10.3982/ecta16410",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Wage Posting or Wage Bargaining? A Test Using Dual Jobholders",
+          "authors": "Marta Lachowska, Alexandre Mas, Raffaele Saggio, Stephen A. Woodbury",
+          "year": 2021,
+          "venue": "NBER Working Paper 28409",
+          "url": "https://doi.org/10.3386/w28409",
+          "abstractUrl": "https://doi.org/10.3386/w28409",
+          "verificationSource": "https://doi.org/10.3386/w28409",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
     },
     {
       "school": "warwick",
@@ -1384,6 +1607,378 @@ window.PHD_RESEARCH = {
           "verifiedAt": "2026-11-06"
         }
       ]
+    },
+    {
+      "school": "mcgill",
+      "name": "Fabian Lange",
+      "url": "https://www.mcgill.ca/economics/fabian-lange",
+      "affiliation": "McGill University · Economics",
+      "tags": [
+        "Labour",
+        "Unemployment",
+        "Labour-market flows"
+      ],
+      "fit": "Close fit for the flows in your project: his work follows people across labour-force states (employment, unemployment, non-participation) and asks how unemployment spells change job prospects, which matters for insurance design.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Duration Dependence and Labor Market Conditions: Evidence from a Field Experiment",
+          "authors": "Kory Kroft, Fabian Lange, Matthew J. Notowidigdo",
+          "year": 2013,
+          "venue": "The Quarterly Journal of Economics 128(3), 1123–1167",
+          "url": "https://doi.org/10.1093/qje/qjt015",
+          "abstractUrl": "https://doi.org/10.1093/qje/qjt015",
+          "verificationSource": "https://doi.org/10.1093/qje/qjt015",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Long-Term Unemployment and the Great Recession: The Role of Composition, Duration Dependence, and Nonparticipation",
+          "authors": "Kory Kroft, Fabian Lange, Matthew J. Notowidigdo, Lawrence F. Katz",
+          "year": 2016,
+          "venue": "Journal of Labor Economics 34(S1), S7–S54",
+          "url": "https://doi.org/10.1086/682390",
+          "abstractUrl": "https://doi.org/10.1086/682390",
+          "verificationSource": "https://doi.org/10.1086/682390",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "mcgill",
+      "name": "Daniel Barczyk",
+      "url": "https://www.mcgill.ca/economics/daniel-barczyk",
+      "affiliation": "McGill University · Economics",
+      "tags": [
+        "Public finance",
+        "Family economics",
+        "Structural models"
+      ],
+      "fit": "Relevant for the structural side of your project: quantitative models of how families insure each other, used to evaluate public programmes. Less direct on self-employment.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Evaluating Long-Term-Care Policy Options, Taking the Family Seriously",
+          "authors": "Daniel Barczyk, Matthias Kredler",
+          "year": 2018,
+          "venue": "The Review of Economic Studies 85(2), 766–809",
+          "url": "https://doi.org/10.1093/restud/rdx036",
+          "abstractUrl": "https://doi.org/10.1093/restud/rdx036",
+          "verificationSource": "https://doi.org/10.1093/restud/rdx036",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
+          "dateNote": "Crossref first-publication year is 2017; journal issue year 2018."
+        },
+        {
+          "title": "Long-Term Care Across Europe and the United States: The Role of Informal and Formal Care",
+          "authors": "Daniel Barczyk, Matthias Kredler",
+          "year": 2019,
+          "venue": "Fiscal Studies 40(3), 329–373",
+          "url": "https://doi.org/10.1111/1475-5890.12200",
+          "abstractUrl": "https://doi.org/10.1111/1475-5890.12200",
+          "verificationSource": "https://doi.org/10.1111/1475-5890.12200",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "bgse",
+      "name": "Amelie Schiprowski",
+      "url": "https://sites.google.com/site/amelieschiprowski/home",
+      "affiliation": "University of Bonn · Economics (ECONtribute)",
+      "tags": [
+        "Labour",
+        "Public economics",
+        "Unemployment insurance"
+      ],
+      "fit": "Good fit for empirical labour and public economics with administrative data: how the delivery of unemployment insurance shapes job search and exits from unemployment.",
+      "caution": "Affiliation taken from her personal site and the ECONtribute profile (Assistant Professor). Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "The Role of Caseworkers in Unemployment Insurance: Evidence from Unplanned Absences",
+          "authors": "Amelie Schiprowski",
+          "year": 2020,
+          "venue": "Journal of Labor Economics 38(4), 1189–1225",
+          "url": "https://doi.org/10.1086/706092",
+          "abstractUrl": "https://doi.org/10.1086/706092",
+          "verificationSource": "https://doi.org/10.1086/706092",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "The Effects of Unemployment Insurance Caseworkers on Job Search Effort",
+          "authors": "Amelie Schiprowski, Julia Schmidtke, Johannes Schmieder, Simon Trenkle",
+          "year": 2024,
+          "venue": "AEA Papers and Proceedings 114, 567–571",
+          "url": "https://doi.org/10.1257/pandp.20241091",
+          "abstractUrl": "https://doi.org/10.1257/pandp.20241091",
+          "verificationSource": "https://doi.org/10.1257/pandp.20241091",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "bgse",
+      "name": "Hans-Martin von Gaudecker",
+      "url": "https://www.wiwi.uni-bonn.de/gaudecker/",
+      "affiliation": "University of Bonn · Economics",
+      "tags": [
+        "Labour",
+        "Inequality",
+        "Life-cycle behaviour"
+      ],
+      "fit": "A broader fit: household life-cycle behaviour and wage inequality across occupations, close to the occupational sorting part of your project.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Occupation Growth, Skill Prices, and Wage Inequality",
+          "authors": "Michael J. Böhm, Hans-Martin von Gaudecker, Felix Schran",
+          "year": 2024,
+          "venue": "Journal of Labor Economics 42(1), 201–243",
+          "url": "https://doi.org/10.1086/722084",
+          "abstractUrl": "https://doi.org/10.1086/722084",
+          "verificationSource": "https://doi.org/10.1086/722084",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Labour Supply During Lockdown and a \"New Normal\": The Case of the Netherlands",
+          "authors": "Hans-Martin von Gaudecker, Radost Holler, Lena Janys, Bettina Siflinger, Christian Zimpelmann",
+          "year": 2020,
+          "venue": "Working paper (SSRN)",
+          "url": "https://doi.org/10.2139/ssrn.3682937",
+          "abstractUrl": "https://doi.org/10.2139/ssrn.3682937",
+          "verificationSource": "https://doi.org/10.2139/ssrn.3682937",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "uio",
+      "name": "Manudeep Bhuller",
+      "url": "https://www.nber.org/people/manudeep_bhuller",
+      "affiliation": "University of Oslo · Economics",
+      "tags": [
+        "Labour",
+        "Welfare",
+        "Register data"
+      ],
+      "fit": "Strong fit for welfare receipt and labour-market outcomes measured in Norwegian administrative registers, with careful attention to research design.",
+      "caution": "Affiliation taken from his NBER and IZA profiles; one older page gives a lower rank. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Time Aggregation and State Dependence in Welfare Receipt",
+          "authors": "Manudeep Bhuller, Christian N. Brinch, Sebastian Königs",
+          "year": 2017,
+          "venue": "The Economic Journal 127(604), 1833–1873",
+          "url": "https://doi.org/10.1111/ecoj.12366",
+          "abstractUrl": "https://doi.org/10.1111/ecoj.12366",
+          "verificationSource": "https://doi.org/10.1111/ecoj.12366",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Life-Cycle Earnings, Education Premiums, and Internal Rates of Return",
+          "authors": "Manudeep Bhuller, Magne Mogstad, Kjell G. Salvanes",
+          "year": 2017,
+          "venue": "Journal of Labor Economics 35(4), 993–1030",
+          "url": "https://doi.org/10.1086/692509",
+          "abstractUrl": "https://doi.org/10.1086/692509",
+          "verificationSource": "https://doi.org/10.1086/692509",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "uio",
+      "name": "Thor Olav Thoresen",
+      "url": "https://www.sv.uio.no/econ/english/people/aca/thoroth/",
+      "affiliation": "University of Oslo · Economics (part-time) and Statistics Norway",
+      "tags": [
+        "Public economics",
+        "Labour supply",
+        "Tax and transfers"
+      ],
+      "fit": "Fit for the policy side: labour-supply responses to taxes and family benefits, estimated with Norwegian microdata and microsimulation.",
+      "caution": "Part-time UiO post alongside a Statistics Norway position, so he may not be a main supervisor. Confirm with the department.",
+      "papers": [
+        {
+          "title": "Effects of Family Policy Reforms in Norway: Results from a Joint Labour Supply and Childcare Choice Microsimulation Analysis",
+          "authors": "Tom Kornstad, Thor O. Thoresen",
+          "year": 2006,
+          "venue": "Fiscal Studies 27(3), 339–371",
+          "url": "https://doi.org/10.1111/j.1467-8578.2006.00038.x",
+          "abstractUrl": "https://doi.org/10.1111/j.1467-8578.2006.00038.x",
+          "verificationSource": "https://doi.org/10.1111/j.1467-8578.2006.00038.x",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Validation of the discrete choice labor supply model by methods of the new tax responsiveness literature",
+          "authors": "Thor O. Thoresen, Trine E. Vattø",
+          "year": 2015,
+          "venue": "Labour Economics 37, 38–53",
+          "url": "https://doi.org/10.1016/j.labeco.2015.09.001",
+          "abstractUrl": "https://doi.org/10.1016/j.labeco.2015.09.001",
+          "verificationSource": "https://doi.org/10.1016/j.labeco.2015.09.001",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "bi_oslo",
+      "name": "Espen R. Moen",
+      "url": "https://www.bi.no/en/about-bi/employees/department-of-economics/espen-rasmus-moen/",
+      "affiliation": "BI Norwegian Business School · Economics",
+      "tags": [
+        "Labour",
+        "Entrepreneurship",
+        "Search theory"
+      ],
+      "fit": "Very close fit: his work with Norwegian worker-firm-owner registers studies who becomes an entrepreneur and the returns, a broader notion than self-employment, and he is a search theorist.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Entrepreneurship: Origins and returns",
+          "authors": "Helge Berglann, Espen R. Moen, Knut Røed, Jens Fredrik Skogstrøm",
+          "year": 2011,
+          "venue": "Labour Economics 18(2), 180–193",
+          "url": "https://doi.org/10.1016/j.labeco.2010.10.002",
+          "abstractUrl": "https://doi.org/10.1016/j.labeco.2010.10.002",
+          "verificationSource": "https://doi.org/10.1016/j.labeco.2010.10.002",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Competitive Search Equilibrium",
+          "authors": "Espen R. Moen",
+          "year": 1997,
+          "venue": "Journal of Political Economy 105(2), 385–411",
+          "url": "https://doi.org/10.1086/262077",
+          "abstractUrl": "https://doi.org/10.1086/262077",
+          "verificationSource": "https://doi.org/10.1086/262077",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "bi_oslo",
+      "name": "Andreas Ravndal Kostøl",
+      "url": "https://www.bi.no/en/about-bi/employees/department-of-economics/andreas-ravndal-kostol/",
+      "affiliation": "BI Norwegian Business School · Economics",
+      "tags": [
+        "Labour",
+        "Social insurance",
+        "Household labour supply"
+      ],
+      "fit": "Very close fit: how the safety net interacts with labour supply within the household, using Norwegian registers and quasi-experimental designs.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Disability Benefits, Consumption Insurance, and Household Labor Supply",
+          "authors": "David Autor, Andreas Kostøl, Magne Mogstad, Bradley Setzler",
+          "year": 2019,
+          "venue": "American Economic Review 109(7), 2613–2654",
+          "url": "https://doi.org/10.1257/aer.20151231",
+          "abstractUrl": "https://doi.org/10.1257/aer.20151231",
+          "verificationSource": "https://doi.org/10.1257/aer.20151231",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Family Welfare Cultures",
+          "authors": "Gordon B. Dahl, Andreas Ravndal Kostøl, Magne Mogstad",
+          "year": 2014,
+          "venue": "The Quarterly Journal of Economics 129(4), 1711–1752",
+          "url": "https://doi.org/10.1093/qje/qju019",
+          "abstractUrl": "https://doi.org/10.1093/qje/qju019",
+          "verificationSource": "https://doi.org/10.1093/qje/qju019",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "unige",
+      "name": "Michele Pellizzari",
+      "url": "https://www.unige.ch/gsem/fr/recherche/corps-professoral/tous/michele-pellizzari/",
+      "affiliation": "University of Geneva · GSEM, Institute of Economics and Econometrics",
+      "tags": [
+        "Labour",
+        "Social insurance",
+        "Applied microeconomics"
+      ],
+      "fit": "Good fit for labour economics with a welfare angle, including how unemployment insurance and social assistance interact.",
+      "caution": "Current affiliation is evidenced by the linked profile. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Unemployment duration and the interactions between unemployment insurance and social assistance",
+          "authors": "Michele Pellizzari",
+          "year": 2006,
+          "venue": "Labour Economics 13(6), 773–798",
+          "url": "https://doi.org/10.1016/j.labeco.2005.10.003",
+          "abstractUrl": "https://doi.org/10.1016/j.labeco.2005.10.003",
+          "verificationSource": "https://doi.org/10.1016/j.labeco.2005.10.003",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Do Friends and Relatives Really Help in Getting a Good Job?",
+          "authors": "Michele Pellizzari",
+          "year": 2010,
+          "venue": "ILR Review 63(3), 494–510",
+          "url": "https://doi.org/10.1177/001979391006300307",
+          "abstractUrl": "https://doi.org/10.1177/001979391006300307",
+          "verificationSource": "https://doi.org/10.1177/001979391006300307",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        }
+      ]
+    },
+    {
+      "school": "unige",
+      "name": "Giacomo De Giorgi",
+      "url": "https://www.unige.ch/gsem/en/research/faculty",
+      "affiliation": "University of Geneva · GSEM, Institute of Economics and Econometrics",
+      "tags": [
+        "Cash transfers",
+        "Development",
+        "Labour"
+      ],
+      "fit": "Fit for the cash transfer side: spillovers of the Mexican Progresa transfers to non-eligible households, and how family networks pool resources.",
+      "caution": "Affiliation taken from the GSEM faculty listing. Availability to supervise new students is not confirmed.",
+      "papers": [
+        {
+          "title": "Indirect Effects of an Aid Program: How Do Cash Transfers Affect Ineligibles' Consumption?",
+          "authors": "Manuela Angelucci, Giacomo De Giorgi",
+          "year": 2009,
+          "venue": "American Economic Review 99(1), 486–508",
+          "url": "https://doi.org/10.1257/aer.99.1.486",
+          "abstractUrl": "https://doi.org/10.1257/aer.99.1.486",
+          "verificationSource": "https://doi.org/10.1257/aer.99.1.486",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record."
+        },
+        {
+          "title": "Consumption and Investment in Resource Pooling Family Networks",
+          "authors": "Manuela Angelucci, Giacomo De Giorgi, Imran Rasul",
+          "year": 2018,
+          "venue": "The Economic Journal 128(615), 2613–2651",
+          "url": "https://doi.org/10.1111/ecoj.12534",
+          "abstractUrl": "https://doi.org/10.1111/ecoj.12534",
+          "verificationSource": "https://doi.org/10.1111/ecoj.12534",
+          "verifiedAt": "2026-12-15",
+          "verificationNote": "Title and author metadata checked against the registered Crossref record.",
+          "dateNote": "Crossref first-publication year is 2017; journal issue year 2018."
+        }
+      ]
     }
   ],
   "programmes": [
@@ -1605,6 +2200,78 @@ window.PHD_RESEARCH = {
       ],
       "checkedAt": "2026-11-06",
       "note": "Fall 2027 application and supporting materials are due 1 January 2027. Research priority: labour combined with public economics or political economy, centred on UBI and cash transfers. Our primary matches are Adam Isen (income support and labour supply), Christopher Carroll (transfer design, consumption and welfare), and Ying Chen (political durability of spending programmes). These are complementary matches, not three confirmed UBI specialists. Hu and Li remain methodological resources; Papageorge is an additional labour/inequality fit. Their earlier profiles are retained in the research notes. Moffitt is highly relevant to welfare research but is Professor Emeritus. No new-student supervision availability has been confirmed."
+    },
+    {
+      "id": "mcgill",
+      "school": "McGill University",
+      "program": "PhD in Economics",
+      "deadline": "2027-01-15",
+      "confirmed": true,
+      "sources": [
+        "https://www.mcgill.ca/economics/graduates/admissions",
+        "https://www.mcgill.ca/economics/graduates/admissions/how-apply",
+        "https://www.mcgill.ca/economics/fabian-lange",
+        "https://www.mcgill.ca/economics/daniel-barczyk"
+      ],
+      "checkedAt": "2026-12-15",
+      "note": "Complete application with two academic references due 15 January 2027 for September 2027 entry. Research matches: Fabian Lange (labour-market flows and unemployment) and Daniel Barczyk (family insurance and public programmes in structural models)."
+    },
+    {
+      "id": "bgse",
+      "school": "Bonn Graduate School of Economics (BGSE)",
+      "program": "Combined MSc Economic Research + PhD",
+      "deadline": "2027-01-15",
+      "confirmed": false,
+      "sources": [
+        "https://www.econ.uni-bonn.de/bgse/en/apply-now",
+        "https://www.econ.uni-bonn.de/bgse/en/doctoral-program/program-overview",
+        "https://www.econ.uni-bonn.de/iame/en/team/directory/professors"
+      ],
+      "checkedAt": "2026-12-15",
+      "note": "Published window 15 November to 15 January; confirm the 2027 date in the portal. Research matches: Amelie Schiprowski (unemployment insurance, administrative data) and Hans-Martin von Gaudecker (wage inequality and household behaviour)."
+    },
+    {
+      "id": "uio",
+      "school": "University of Oslo (UiO)",
+      "program": "PhD in Economics · Research Fellowship",
+      "deadline": "2027-01-15",
+      "confirmed": true,
+      "sources": [
+        "https://www.jobbnorge.no/ledige-stillinger/stilling/311287/phd-research-fellowships-in-economics",
+        "https://www.sv.uio.no/econ/english/about/vacancies/faq-on-phd-amission.html",
+        "https://www.sv.uio.no/econ/english/people/aca/thoroth/"
+      ],
+      "checkedAt": "2026-12-15",
+      "note": "Apply to vacancy 311287 in Jobbnorge with a 5–10 page proposal. Research matches: Manudeep Bhuller (welfare receipt and registers) and Thor Olav Thoresen (taxes, family policy and labour supply, part-time post)."
+    },
+    {
+      "id": "bi_oslo",
+      "school": "BI Norwegian Business School (Oslo)",
+      "program": "PhD in Economics",
+      "deadline": "2027-01-15",
+      "confirmed": true,
+      "sources": [
+        "https://bi.easycruit.com/vacancy/3664851/200453?iso=gb",
+        "https://www.bi.no/en/programmes-and-individual-courses/phd/economics/",
+        "https://www.bi.no/en/about-bi/employees/department-of-economics/espen-rasmus-moen/",
+        "https://www.bi.no/en/about-bi/employees/department-of-economics/andreas-ravndal-kostol/"
+      ],
+      "checkedAt": "2026-12-15",
+      "note": "Apply through the BI vacancy by 15 January 2027. Research matches: Espen R. Moen (entrepreneurship in worker-firm-owner registers, search theory) and Andreas Ravndal Kostøl (safety net and household labour supply)."
+    },
+    {
+      "id": "unige",
+      "school": "University of Geneva (UNIGE / GSEM)",
+      "program": "PhD in Economics",
+      "deadline": "2027-02-28",
+      "confirmed": false,
+      "sources": [
+        "https://www.unige.ch/doctorat/en/une-these/programs/economie-et-management/programme-doctoral-en-economie",
+        "https://www.unige.ch/gsem/en/research/faculty",
+        "https://www.unige.ch/gsem/fr/recherche/corps-professoral/tous/michele-pellizzari/"
+      ],
+      "checkedAt": "2026-12-15",
+      "note": "Date is provisional; confirm the Economics submission steps with GSEM. Research matches: Michele Pellizzari (unemployment insurance and social assistance) and Giacomo De Giorgi (cash transfer spillovers)."
     }
   ],
   "supplementaryPeople": [
