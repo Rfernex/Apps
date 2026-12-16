@@ -787,6 +787,10 @@ select.inp{appearance:none;background-image:none;padding-right:12px}
 .docguide summary{cursor:pointer;color:var(--accent);font-weight:600}
 .docguide p{margin:7px 0 4px;white-space:pre-wrap}
 .docguide a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.docguide .linkbtn{background:none;border:0;padding:0 2px;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.guide-edit label{display:block;font-weight:600;margin:4px 0 8px}
+.guide-edit .inp{display:block;width:100%;margin-top:4px;font-size:13px;font-weight:400}
+.guide-btns{display:flex;gap:7px;justify-content:flex-end}
 .docthumb{width:34px;height:34px;border-radius:4px;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--surface-3);border:1px solid var(--line);color:var(--ink-3)}
 .docthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .docthumb svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -1421,6 +1425,17 @@ function checklistField(root, initial) {
   const docs = (initial || []).map(d => ({ ...d }));
   const ctl = { docs, cleanup: () => {} };
   const added = [], dropped = [];
+  let guideOpen = null, guideEdit = null;   // ids of the document whose note is open / being edited
+  const guideDate = (iso) => { const t = new Date(iso + 'T12:00:00'); return isNaN(t) ? iso : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const guideHTML = (d) => {
+    if (guideEdit === d.id) return `<div class="docguide guide-edit">
+      <label>Requirements &amp; format<textarea class="inp" rows="4" data-guide-text>${esc(d.guidance || '')}</textarea></label>
+      <label>Source link<input class="inp" type="url" placeholder="https://…" data-guide-src value="${esc(d.guidanceSource || '')}"></label>
+      <div class="guide-btns"><button type="button" class="btn" data-guide-cancel>Cancel</button><button type="button" class="btn pri" data-guide-done="${d.id}">Done</button></div></div>`;
+    if (!d.guidance) return `<div class="docguide"><button type="button" class="linkbtn" data-guide-edit="${d.id}">Add requirements</button></div>`;
+    const stamp = d.guidanceEdited ? ` · edited by you · ${esc(guideDate(d.guidanceCheckedAt))}` : d.guidanceCheckedAt ? ` · checked ${esc(d.guidanceCheckedAt)}` : '';
+    return `<details class="docguide" data-guide="${d.id}"${guideOpen === d.id ? ' open' : ''}><summary>Requirements &amp; format</summary><p>${esc(d.guidance)}</p>${/^https?:\/\//i.test(d.guidanceSource || '') ? `<a href="${esc(d.guidanceSource)}" target="_blank" rel="noopener noreferrer">${d.guidanceEdited ? 'Source' : 'University guidance'} ↗</a>` : ''}${stamp} <button type="button" class="linkbtn" data-guide-edit="${d.id}">Edit</button></details>`;
+  };
   const list = $('#chkwrap', root);
   const draw = (popId) => {
     const nSent = docs.filter(d => d.status === 'provided').length, nNeed = docs.filter(d => d.status !== 'waived' && (!d.optional || d.status === 'provided')).length;
@@ -1433,15 +1448,31 @@ function checklistField(root, initial) {
         : d.file ? `<button type="button" class="docthumb" data-ckview="${d.id}" title="View">${d.file.type && d.file.type.startsWith('image/') ? `<img src="${assetUrl(d.file.id)}" alt="">` : ICON_PDF}</button>`
         : `<button type="button" class="iconbtn" data-ckattach="${d.id}" title="Attach a file" ${!ASSETS?'disabled':''}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}
       <button type="button" class="iconbtn" data-ckrm="${d.id}" aria-label="Remove item"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      ${d.guidance ? `<details class="docguide"><summary>Requirements &amp; format</summary><p>${esc(d.guidance)}</p>${/^https?:\/\//i.test(d.guidanceSource || '') ? `<a href="${esc(d.guidanceSource)}" target="_blank" rel="noopener noreferrer">University guidance ↗</a>` : ''}${d.guidanceCheckedAt ? ` · checked ${esc(d.guidanceCheckedAt)}` : ''}</details>` : ''}
+      ${guideHTML(d)}
     </div>`).join('');
   };
   draw();
+  list.addEventListener('toggle', (e) => { const g = e.target.closest && e.target.closest('details[data-guide]'); if (g) guideOpen = g.open ? g.dataset.guide : (guideOpen === g.dataset.guide ? null : guideOpen); }, true);
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*,application/pdf'; fileInput.hidden = true;
   let pendingFor = null;
   root.appendChild(fileInput);
   list.addEventListener('click', async (e) => {
+    const ge = e.target.closest('[data-guide-edit]');
+    if (ge) { e.preventDefault(); guideEdit = guideOpen = ge.dataset.guideEdit; draw(); const ta = list.querySelector('[data-guide-text]'); if (ta) ta.focus(); return; }
+    if (e.target.closest('[data-guide-cancel]')) { guideEdit = null; draw(); return; }
+    const gd = e.target.closest('[data-guide-done]');
+    if (gd) {
+      const d = docs.find(x => x.id === gd.dataset.guideDone), box = gd.closest('.guide-edit');
+      const text = box.querySelector('[data-guide-text]').value.trim(), src = box.querySelector('[data-guide-src]').value.trim();
+      if (src && !/^https?:\/\//i.test(src)) { sheetError(root, 'The source link must start with http:// or https://.'); return; }
+      sheetError(root, '');
+      if (text !== (d.guidance || '').trim() || src !== (d.guidanceSource || '')) {
+        d.guidance = text; d.guidanceSource = src; d.guidanceEdited = true; d.guidanceCheckedAt = new Date().toISOString().slice(0, 10);
+        if (!text) { delete d.guidance; delete d.guidanceEdited; delete d.guidanceCheckedAt; if (!src) delete d.guidanceSource; }
+      }
+      guideEdit = null; draw(); return;
+    }
     const tg = e.target.closest('[data-cktoggle]');
     if (tg) {
       const d = docs.find(x => x.id === tg.dataset.cktoggle);
