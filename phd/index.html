@@ -1032,7 +1032,7 @@ body{background:var(--bg);font-size:15px;letter-spacing:0}
 
 <link rel="stylesheet" href="research-fit.css?v=20261018">
 <script src="../shared/gre-planning.js?v=3"></script>
-<script src="programme-updates.js?v=20261214-statements"></script>
+<script src="programme-updates.js?v=20261217-brown"></script>
 <script src="research-data.js?v=20261215-profile"></script>
 <script src="research-fit.js?v=20261019"></script>
 <script>
@@ -2549,7 +2549,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rend
 
 /* ============================ boot ============================ */
 loadLocal();
-state.apps = correctBSE(state.apps);
+state.apps = correctBSE(addBrown(state.apps || []));
 cacheLocal();
 render();
 setSync(DB ? 'Synced' : 'Connecting…');
@@ -2563,7 +2563,7 @@ setSync(DB ? 'Synced' : 'Connecting…');
   DB = db;
   setSync('Synced');
   db.doc('config/settings').onSnapshot((s) => { if (s.exists) { state.settings = GREPlanning.correctSettings(thaw(s.data()) || {}); cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
-  db.doc('config/apps').onSnapshot((s) => { if (s.exists) { state.apps = correctBSE(thaw(s.data().items) || []); cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
+  db.doc('config/apps').onSnapshot((s) => { if (s.exists) { state.apps = correctBSE(addBrown(thaw(s.data().items) || [])); cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
   db.doc('config/recommenders').onSnapshot((s) => { if (s.exists) { state.recommenders = thaw(s.data().items) || []; cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
   db.doc('config/letters').onSnapshot((s) => { if (s.exists) { state.letters = thaw(s.data().items) || []; cacheLocal(); render(); } }, () => setSync('Sync interrupted', true));
   db.doc('config/schedule').onSnapshot((s) => { state.schedule = (s.exists && thaw(s.data()).items) || []; cacheLocal(); render(); }, () => {});

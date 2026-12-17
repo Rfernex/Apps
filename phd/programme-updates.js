@@ -227,6 +227,43 @@
       admissionProcessSources:[...new Set((a.admissionProcessSources || '').split(/\s+/).filter(Boolean).concat(facts.map(f=>f[2]),guide))].join('\n'),admissionProcessCheckedAt:'2026-10-19'
     };
   }
+  /* Brown University, added 17 December 2026 from official pages. Added once if no Brown entry exists. */
+  const BROWN_FAQ = 'https://economics.brown.edu/academics/graduate/faqs';
+  const BROWN_GRAD_FAQ = 'https://graduateschool.brown.edu/apply/application-faqs';
+  const BROWN_PROGRAMME = 'https://graduateprograms.brown.edu/graduate-program/economics-phd';
+  const BROWN_PLACEMENT = 'https://economics.brown.edu/academics/graduate/job-placement-results';
+  function addBrown(apps) {
+    if (!apps.length || apps.some(a => a.id === 'brown' || /brown university/i.test(a.school || ''))) return apps;
+    const doc = (id, name, guidance, guidanceSource) => ({id:'brown_'+id, name, status:'missing', file:null, guidance, guidanceSource, guidanceCheckedAt:'2026-12-17'});
+    return [...apps, {
+      id:'brown', school:'Brown University', program:'PhD in Economics', status:'planned', priority:1,
+      deadline:'2027-01-01', deadlineConfirmed:true, portalUrl:'https://apply.graduateschool.brown.edu/apply/', emailDomain:'brown.edu',
+      fee:'', feeStatus:'unpaid', greRequirement:'required', qsRank:'', placeAcademic:4, placeIndustry:3, placeGov:3,
+      funding:'Six years guaranteed for incoming economics PhD students, including summers: stipend, tuition remission, health-services fee, health and dental insurance. First year is a fellowship with no TA or RA duties. 2025–26 base stipend 52,198 US dollars over 12 months. Confirm the 2027 amount in the offer.',
+      admissionProcess:'Fall entry only. Apply online by 1 January 2027 (Eastern Time), no late applications. Three letters of recommendation (the department advises against more), personal statement of 2–3 pages, transcripts, GRE General (Subject not used), TOEFL or IELTS unless your degree was taught in English (no Duolingo). Letters have no separate deadline but should arrive by 1 January. Decisions by mid-March, enrolment decision by mid-April, campus visit around 1 April. About 750 applications for a class of about 16. The department asks applicants not to contact faculty before applying.',
+      admissionProcessSources:[BROWN_PROGRAMME, 'https://economics.brown.edu/academics/graduate/admissions-and-funding', BROWN_FAQ, BROWN_GRAD_FAQ, BROWN_PLACEMENT, 'https://graduateschool.brown.edu/financing-support/phd-funding/graduate-student-stipend-information'].join('\n'),
+      admissionProcessCheckedAt:'2026-12-17', informationCheckedAt:'17 December 2026',
+      notes:'Added 17 December 2026. Strong faculty fit, applying this round. Quant 167 (75th percentile) is below most admits (median 96th percentile, 90% above the 89th), so letters and fit must carry the file. Application fee not stated on any official page: check it in the portal.',
+      programmeFacts:[
+        {title:'Fall 2027 deadline', text:'1 January 2027, Eastern Time. No late applications.', url:BROWN_PROGRAMME},
+        {title:'Admitted students’ GRE', text:'Quant median at the 96th percentile, 90% of admits above the 89th. About 750 applications for a class of about 16.', url:BROWN_FAQ},
+        {title:'Academic placement · 4/5', text:'2022 to 2026, about 65 listed: assistant professors at Oxford, Warwick, CEMFI, Rice, UNSW, Monash, LMU and UCD, plus many postdocs. Score is our assessment.', url:BROWN_PLACEMENT},
+        {title:'Industry placement · 3/5', text:'Amazon, Cornerstone, Analysis Group, Morgan Stanley. Score is our assessment.', url:BROWN_PLACEMENT},
+        {title:'Government / IGO placement · 3/5', text:'World Bank, Inter-American Development Bank, Federal Reserve Board, OECD, Institute for Fiscal Studies, Central Bank of Ireland. Score is our assessment.', url:BROWN_PLACEMENT},
+        {title:'RePEc Economics Departments · #14 worldwide', text:'November 2026 edition, all publications and all authors. All institutions: #26 (https://ideas.repec.org/top/top.inst.all.html). Research-output ranking, not a placement ranking.', url:'https://ideas.repec.org/top/top.econdept.html'}
+      ],
+      docs:[
+        doc('application','Online application','Apply through the Graduate School portal by 1 January 2027, Eastern Time.',BROWN_PROGRAMME),
+        doc('statement','Personal statement (2–3 pages)','2–3 pages. Check the portal prompt for any specific questions.',BROWN_GRAD_FAQ),
+        doc('transcripts','Transcripts','Scanned copies at application. Official transcripts only if admitted.',BROWN_GRAD_FAQ),
+        doc('letters','Recommendation letters (3)','Submitted online by the recommenders, not through Interfolio. At least two from faculty. Should speak to research ability. Extra letters are discouraged.',BROWN_FAQ),
+        doc('gre','GRE General Test score (required)','Institution code 3094, department code 1801. The at-home test is accepted.',BROWN_FAQ),
+        doc('english','TOEFL / IELTS','Required unless your degree was taught in English. Duolingo is not accepted.',BROWN_FAQ)
+      ],
+      lastEmail:null, createdAt:'2026-12-17'
+    }];
+  }
   root.correctBSE = correctBSE;
-  if (typeof module !== 'undefined') module.exports = {correctBSE};
+  root.addBrown = addBrown;
+  if (typeof module !== 'undefined') module.exports = {correctBSE, addBrown};
 })(globalThis);
