@@ -23,12 +23,12 @@
 </style>
   <script>
   (function () {
-    /* Mac <-> phone sync, piggybacking on the public GitHub repo these pages
+    /* Mac <-> phone sync, piggybacking on the private GitHub repo these pages
        already live in. Off by default: nothing changes until a personal
        access token is entered once per device (tap the sync line to set it
        up). docs/collections mirror exactly what the artifact's own db
        capability hands the page, so the app itself needed no changes. */
-    const GH_REPO   = 'Rfernex/Apps';
+    const GH_REPO   = 'Rfernex/Apps-private';
     const DATA_PATH = 'sync/ledger.json';
     const APP_ID    = 'ledger';
     const LS_KEY    = 'householdLedger.v1';
@@ -365,7 +365,7 @@
 
       function renderOn() {
         panel.innerHTML = head() + `
-          <p style="margin:0 0 14px;color:var(--ink-2,#444)">This device syncs through the public GitHub repository these apps are hosted from. A change here reaches your other device within about a minute.</p>
+          <p style="margin:0 0 14px;color:var(--ink-2,#444)">This device syncs through the private GitHub repository these apps are hosted from. A change here reaches your other device within about a minute.</p>
           <button id="gs-off" style="width:100%;padding:11px;border:1px solid var(--line-strong,#ccc);background:none;color:var(--neg,#b00);border-radius:8px;font:inherit;cursor:pointer">Turn off sync on this device</button>`;
         panel.querySelector('#gs-x').addEventListener('click', close);
         panel.querySelector('#gs-off').addEventListener('click', () => {
