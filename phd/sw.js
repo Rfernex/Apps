@@ -7,7 +7,7 @@
 
    Note './' is deliberately NOT in the shell: it is the document under another
    name, and caching it lets a stale page outlive every redeploy. */
-const CACHE = 'phd-research-20261217-brown';
+const CACHE = 'phd-sync-20261217';
 const SHELL = ['../shared/motion.css?v=1', '../shared/motion.mjs?v=1', './index.html', '../shared/gre-planning.js?v=3', './programme-updates.js?v=20261217-brown', './research-data.js?v=20261215-profile', './research-fit.js?v=20261019', './research-fit.css?v=20261018', './manifest.webmanifest?v=centered-dossier-9',
                './icon-180.png?v=centered-dossier-9', './icon-192.png?v=centered-dossier-9', './icon-512.png?v=centered-dossier-9'];
 const wantsHTML = (req) => req.mode === 'navigate'
