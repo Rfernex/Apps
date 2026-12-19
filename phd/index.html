@@ -765,7 +765,7 @@ select.inp{appearance:none;background-image:none;padding-right:12px}
 
 /* checklist */
 .checklist{display:flex;flex-direction:column;gap:6px}
-.checkrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:9px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:8px 9px}
+.checkrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:9px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:8px 9px}
 .checkrow .cx{width:22px;height:22px;border-radius:5px;border:1.5px solid var(--line-strong);display:grid;place-items:center;flex:none;background:var(--surface);transition:background .16s ease,border-color .16s ease}
 .checkrow .cx svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .checkrow .cx svg path{stroke-dasharray:1;stroke-dashoffset:0}
@@ -783,6 +783,22 @@ select.inp{appearance:none;background-image:none;padding-right:12px}
 .checkrow[data-status="missing"] .cnm b{color:var(--neg)}
 .checkrow[data-optional="true"] .cnm b{color:var(--ink)}
 .checkrow .cnm span{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.checkrow[data-pinned="true"]{border-color:var(--neg);box-shadow:inset 3px 0 0 var(--neg)}
+.checkrow .pinbtn svg{fill:none}
+.checkrow .pinbtn[aria-pressed="true"] svg{fill:var(--neg);stroke:var(--neg)}
+.remind{margin-bottom:18px;background:var(--neg-soft);border:1px solid var(--neg);border-left:6px solid var(--neg);border-radius:var(--r);padding:16px 20px;box-shadow:var(--shadow)}
+.remind-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:var(--neg)}
+.remind-hd svg{width:20px;height:20px;fill:var(--neg);stroke:var(--neg);stroke-width:2}
+.remind-hd h2{margin:0;font-family:var(--serif);font-size:20px;font-weight:700;color:var(--neg)}
+.remind-hd span{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.remind-list{display:flex;flex-direction:column;gap:8px}
+.remind-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:11px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.remind-row:hover{border-color:var(--neg)}
+.remind-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.remind-txt b{font-size:15px;font-weight:700}
+.remind-txt span{font-size:12.5px;color:var(--ink-2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.remind-dl{flex:none;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.remind-dl.soon{color:var(--neg)}.remind-dl.near{color:var(--warn)}
 .docguide{grid-column:1/-1;border-top:1px solid var(--line);padding:7px 2px 1px;font-size:12px;color:var(--ink-2);line-height:1.55}
 .docguide summary{cursor:pointer;color:var(--accent);font-weight:600}
 .docguide p{margin:7px 0 4px;white-space:pre-wrap}
@@ -1441,12 +1457,13 @@ function checklistField(root, initial) {
     const nSent = docs.filter(d => d.status === 'provided').length, nNeed = docs.filter(d => d.status !== 'waived' && (!d.optional || d.status === 'provided')).length;
     const cc = $('#chkcount', root);
     if (cc) cc.textContent = nNeed ? `· ${nSent} of ${nNeed} sent` : '';
-    list.innerHTML = docs.map(d => `<div class="checkrow" data-status="${d.status}" data-optional="${!!d.optional}" data-doc="${d.id}">
+    list.innerHTML = docs.map(d => `<div class="checkrow" data-status="${d.status}" data-optional="${!!d.optional}" data-pinned="${!!d.pinned}" data-doc="${d.id}">
       <button type="button" class="cx${d.id === popId && d.status === 'provided' ? ' pop' : ''}" data-cktoggle="${d.id}" aria-label="${d.status === 'provided' ? 'Sent' : d.status === 'waived' ? 'Waived' : 'Not sent'} — tap to change"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"/></svg></button>
       <span class="cnm"><b>${esc(d.name)}</b><span>${d.status === 'provided' ? (d.file ? esc(d.file.name) : 'sent') : d.status === 'waived' ? 'waived' : d.optional ? 'optional' : 'missing'}</span></span>
       ${d.file && !fileHere(d.file) ? `<span class="docthumb" title="Attached on another device — open it there to view">${ICON_PDF}</span>`
         : d.file ? `<button type="button" class="docthumb" data-ckview="${d.id}" title="View">${d.file.type && d.file.type.startsWith('image/') ? `<img src="${assetUrl(d.file.id)}" alt="">` : ICON_PDF}</button>`
         : `<button type="button" class="iconbtn" data-ckattach="${d.id}" title="Attach a file" ${!ASSETS?'disabled':''}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}
+      <button type="button" class="iconbtn pinbtn" data-ckpin="${d.id}" aria-pressed="${!!d.pinned}" title="${d.pinned ? 'Unpin from the Overview reminders' : 'Pin to the Overview reminders'}" aria-label="${d.pinned ? 'Unpin reminder' : 'Pin as reminder'}"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7 3 3H7l3-3z"/><path d="M12 13v8"/></svg></button>
       <button type="button" class="iconbtn" data-ckrm="${d.id}" aria-label="Remove item"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       ${guideHTML(d)}
     </div>`).join('');
@@ -1482,6 +1499,8 @@ function checklistField(root, initial) {
     }
     const vw = e.target.closest('[data-ckview]');
     if (vw) { const d = docs.find(x => x.id === vw.dataset.ckview); if (d && d.file) openDocViewer(root, d.file); return; }
+    const pn = e.target.closest('[data-ckpin]');
+    if (pn) { const d = docs.find(x => x.id === pn.dataset.ckpin); if (d.pinned) delete d.pinned; else d.pinned = true; draw(); return; }
     const rm = e.target.closest('[data-ckrm]');
     if (rm) { docs.splice(docs.findIndex(x => x.id === rm.dataset.ckrm), 1); draw(); return; }
     const at = e.target.closest('[data-ckattach]');
@@ -1528,7 +1547,7 @@ const checklistFieldHTML = `
       <input id="chkaddinp" class="inp" type="text" placeholder="Add a document…" style="flex:1">
       <button type="button" class="btn" id="chkadd" style="padding:10px 14px">Add</button>
     </div>
-    <p class="hint">Open “Requirements &amp; format” under a document for university-specific guidance and its source. Tap the box to mark a document as sent; tap again to waive it, and once more to put it back to missing. Attach the file itself with the + button, and tap its thumbnail to view it. Photos and PDFs, 20&nbsp;MB each.</p></div>`;
+    <p class="hint">Open “Requirements &amp; format” under a document for university-specific guidance and its source. Tap the box to mark a document as sent; tap again to waive it, and once more to put it back to missing. Attach the file itself with the + button, and tap its thumbnail to view it. Photos and PDFs, 20&nbsp;MB each. The pin button shows an item in the Reminders box at the top of Overview until it is marked as sent or waived.</p></div>`;
 
 /* ============================ views ============================ */
 const I_INFO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>';
@@ -1539,6 +1558,17 @@ function statusChip(status) {
   return `<span class="chip${col ? ' ' + col : ''}">${esc(STATUSNAME[status] || status)}</span>`;
 }
 
+function remindersPanel() {
+  const items = state.apps.filter(a => OPEN_STATUSES.has(a.status))
+    .flatMap(a => (a.docs || []).filter(d => d.pinned && d.status === 'missing').map(d => ({ a, d })))
+    .sort((x, y) => (x.a.deadline || '9999').localeCompare(y.a.deadline || '9999'));
+  if (!items.length) return '';
+  return `<section class="remind" aria-label="Reminders">
+    <div class="remind-hd"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7 3 3H7l3-3z"/><path d="M12 13v8"/></svg><h2>Reminders</h2><span>${items.length} open</span></div>
+    <div class="remind-list">${items.map(({ a, d }) => { const n = a.deadline ? daysUntil(a.deadline) : null, dl = { cls: n === null ? '' : n <= 7 ? 'soon' : n <= 21 ? 'near' : '' };
+      return `<button type="button" class="remind-row" data-openapp="${esc(a.id)}"><span class="remind-txt"><b>${esc(d.name)}</b><span>${esc(a.school)}${d.guidance ? ` · ${esc(d.guidance)}` : ''}</span></span><span class="remind-dl ${dl.cls}">${n === null ? '' : n >= 0 ? `${n} day${n === 1 ? '' : 's'} left` : 'deadline past'}</span></button>`; }).join('')}</div>
+  </section>`;
+}
 function schedulePanel() {
   const items = state.schedule || [];
   if (!items.length) return '';
@@ -1574,6 +1604,7 @@ function viewDash() {
     .sort((a,b) => b.s.rate - a.s.rate).slice(0,6);
 
   return { html: `
+    ${remindersPanel()}
     ${schedulePanel()}
     <section class="hero">
       <div class="hero-top">
