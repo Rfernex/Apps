@@ -1272,12 +1272,13 @@ async function offer(filename, text) {
   }
 }
 
+let seen = null;   // the stored text as this tab last read or wrote it
 function cacheLocal() {
-  try { localStorage.setItem(LS, JSON.stringify({ months: state.months, recurring: state.recurring, settings: state.settings, schedule: state.schedule })); } catch (e) {}
+  try { localStorage.setItem(LS, JSON.stringify({ months: state.months, recurring: state.recurring, settings: state.settings, schedule: state.schedule })); seen = localStorage.getItem(LS); } catch (e) {}
 }
 function loadLocal() {
   try {
-    const raw = localStorage.getItem(LS);
+    const raw = seen = localStorage.getItem(LS);
     if (!raw) return false;
     const d = JSON.parse(raw);
     state.months = d.months || {};
@@ -2922,7 +2923,7 @@ function sheetMore() {
 
 function sheetBackup() {
   const months = Object.keys(state.months || {}).length;
-  const rows = Object.values(state.months || {}).reduce((a, m) => a + ((m.items || m.rows || []).length), 0);
+  const rows = Object.values(state.months || {}).reduce((a, m) => a + (m.tx || []).length, 0);
   openSheet(`
     <div class="sheet-hd"><h2>Backup</h2>${closeIcon}</div>
     <div class="sheet-bd">
@@ -3103,6 +3104,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rend
 /* ============================ boot ============================ */
 loadLocal();
 render();
+/* Another tab may have saved since this one loaded, so take its version before anything is saved over it.
+   The page is redrawn unless a text field is in use. */
+function refreshFromStore() {
+  if (DB || localStorage.getItem(LS) === seen || !loadLocal()) return;
+  if (!document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio])')) render();
+}
+addEventListener('storage', refreshFromStore);
+document.addEventListener('visibilitychange', refreshFromStore);
 setSync(DB ? 'Synced' : 'Connecting…');
 
 (async () => {

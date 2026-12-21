@@ -1002,15 +1002,16 @@ const cfg = () => {
 const weekOf = (key) => state.weeks[key] || { start: key, days: {} };
 const dayOf = (d) => ({ ...(weekOf(weekKeyOf(parseISO(d))).days?.[d] || { ra: [], raq: 0, log: {}, adj: {}, blocks: [] }), _d: d });
 
+let seen = null;   // the stored text as this tab last read or wrote it
 function cacheLocal() {
   try { localStorage.setItem(LS, JSON.stringify({
     weeks: state.weeks, objectives: state.objectives, tasks: state.tasks,
     books: state.books, rawork: state.rawork, cats: state.cats, settings: state.settings,
-    schedule: state.schedule, seminars: state.seminars, semMeta: state.semMeta, semPicks: state.semPicks })); } catch (e) {}
+    schedule: state.schedule, seminars: state.seminars, semMeta: state.semMeta, semPicks: state.semPicks })); seen = localStorage.getItem(LS); } catch (e) {}
 }
 function loadLocal() {
   try {
-    const d = JSON.parse(localStorage.getItem(LS) || 'null');
+    const d = JSON.parse((seen = localStorage.getItem(LS)) || 'null');
     if (!d) return false;
     state.weeks = d.weeks || {}; state.objectives = d.objectives || [];
     state.tasks = d.tasks || []; state.books = d.books || [];
@@ -4803,6 +4804,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rend
 /* ============================ boot ============================ */
 loadLocal();
 render();
+/* Another tab may have saved since this one loaded, so take its version before anything is saved over it.
+   The page is redrawn unless a text field is in use. */
+function refreshFromStore() {
+  if (DB || localStorage.getItem(LS) === seen || !loadLocal()) return;
+  if (!document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio])')) render();
+}
+addEventListener('storage', refreshFromStore);
+document.addEventListener('visibilitychange', refreshFromStore);
 
 (async () => {
   let db = null;

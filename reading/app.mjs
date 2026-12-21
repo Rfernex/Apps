@@ -13,8 +13,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>globalThis.crypto?.randomUUID?.()||`b-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 function emptyState(){return{books:[],chapters:[],active:null,category:CATEGORIES[0],lastImport:null,snapshotLoaded:false};}
 function loadState(){let saved;try{saved=JSON.parse(localStorage.getItem(STORE));}catch{}const loaded={...emptyState(),...(saved&&Array.isArray(saved.books)?saved:{})};const seeded=seedBooks(loaded.books,window.READING_ROOM_SNAPSHOT?.books||[],loaded.snapshotLoaded);loaded.books=seeded.books;loaded.snapshotLoaded=seeded.snapshotLoaded;if(!saved||!saved.books?.length){if(loaded.books.length&&!loaded.lastImport)loaded.lastImport=new Date().toISOString();}const revision=window.READING_ROOM_SNAPSHOT?.revision;if(revision&&loaded.snapshotRevision!==revision){loaded.books=mergeBooks(loaded.books,normalizeZoteroExport(window.READING_ROOM_SNAPSHOT.books),{addNew:false}).books;const prior=new Set(loaded.snapshotKeys||window.READING_ROOM_SNAPSHOT.legacyKeys||[]);const fresh=window.READING_ROOM_SNAPSHOT.books.filter(b=>!prior.has(b.zoteroKey||b.key||b.id));loaded.books=mergeBooks(loaded.books,normalizeZoteroExport(fresh)).books;loaded.snapshotKeys=window.READING_ROOM_SNAPSHOT.books.map(b=>b.zoteroKey||b.key||b.id);loaded.snapshotRevision=revision;}return loaded;}
+let seen=localStorage.getItem(STORE);   // the stored text as this tab last read or wrote it
 let state=loadState(),filter={q:'',category:'All categories',status:'All books'};
-function save(){try{localStorage.setItem(STORE,JSON.stringify(state));}catch{toast('Storage is full. Export a backup to keep your changes.');return false;}$('#storage-status').textContent='Saved on this device · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderTop();return true;}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(state));seen=localStorage.getItem(STORE);}catch{toast('Storage is full. Export a backup to keep your changes.');return false;}$('#storage-status').textContent='Saved on this device · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderTop();return true;}
 const $=s=>document.querySelector(s);
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function renderTop(){const active=state.books.find(b=>b.id===state.active);$('#top-count').textContent=`${state.books.length} books · ${state.books.filter(b=>b.status==='Finished').length} read`;$('#crumb').textContent=`${active?`${active.title} / `:''}YOUR LIBRARY / ${(location.hash.slice(1)||'library').toUpperCase()}`;}
@@ -81,6 +82,7 @@ async function attachBook(b,file){
   const signature=await fingerprint(file),match=b.attachments?.find(a=>a.signature===signature&&a.size===file.size);
   const inspected=match&&b.detectedChapters?.length?{title:b.title,titleSource:b.titleSource,outline:structuredClone(b.detectedChapters),type:/\.epub$/i.test(file.name)?'epub':'pdf',pageCount:match.pageCount,detection:b.chapterDetection}:await inspectBook(file,{fallback:b.title,onProgress:taskStatus});
   await fileStore('put',b.id,file);
+  b=state.books.find(x=>x.id===b.id)||b;   // the shelf may have been refreshed from another tab meanwhile
   if(b.document)b.readChapters={};
   b.document={name:file.name,size:file.size,type:inspected.type,pageCount:inspected.pageCount||null};
   b.outline=inspected.outline;b.detectedChapters=inspected.outline;b.chapterDetection=inspected.detection;
@@ -187,3 +189,12 @@ function attachHandlers(){
 }
 function registerSW(){if('serviceWorker'in navigator&&location.protocol.startsWith('http')){let refreshing=false;const controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!refreshing){refreshing=true;location.reload();}});navigator.serviceWorker.register('./sw.js').catch(()=>{});}}
 window.addEventListener('hashchange',render);enableRecapReview();attachHandlers();render();save();registerSW();
+// Another tab may have saved since this one loaded, so take its version before anything is saved over it.
+// The page is redrawn unless a text field is in use.
+function refreshFromStore(){
+ const raw=localStorage.getItem(STORE);if(!raw||raw===seen)return;
+ seen=raw;state=loadState();
+ if(!document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio])'))render();
+}
+window.addEventListener('storage',refreshFromStore);
+document.addEventListener('visibilitychange',refreshFromStore);

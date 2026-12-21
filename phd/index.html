@@ -1266,14 +1266,15 @@ const state = {
 let DB = null, DOWNLOADS = null;
 const cfg = () => ({ ...DEFAULT_SETTINGS, ...(state.settings || {}) });
 
+let seen = null;   // the stored text as this tab last read or wrote it
 function cacheLocal() {
   try { localStorage.setItem(LS, JSON.stringify({
     apps: state.apps, recommenders: state.recommenders, letters: state.letters,
-    settings: state.settings, schedule: state.schedule })); } catch (e) {}
+    settings: state.settings, schedule: state.schedule })); seen = localStorage.getItem(LS); } catch (e) {}
 }
 function loadLocal() {
   try {
-    const d = JSON.parse(localStorage.getItem(LS) || 'null');
+    const d = JSON.parse((seen = localStorage.getItem(LS)) || 'null');
     if (!d) return false;
     state.apps = d.apps || []; state.recommenders = d.recommenders || [];
     state.letters = d.letters || []; state.settings = GREPlanning.correctSettings(d.settings || {});
@@ -2583,6 +2584,14 @@ loadLocal();
 state.apps = correctBSE(addBrown(state.apps || []));
 cacheLocal();
 render();
+/* Another tab may have saved since this one loaded, so take its version before anything is saved over it.
+   The page is redrawn unless a text field is in use. */
+function refreshFromStore() {
+  if (DB || localStorage.getItem(LS) === seen || !loadLocal()) return;
+  if (!document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio])')) render();
+}
+addEventListener('storage', refreshFromStore);
+document.addEventListener('visibilitychange', refreshFromStore);
 setSync(DB ? 'Synced' : 'Connecting…');
 
 (async () => {
