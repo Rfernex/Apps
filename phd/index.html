@@ -609,6 +609,16 @@ main{flex:1;min-width:0}
 .round-card .rc-txt b{display:block;margin-bottom:2px}
 .round-card .rc-txt span{font-size:12px;color:var(--ink-2)}
 .round-card .btn{padding:8px 12px;font-size:13px}
+.sentrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.sentrow:last-child{border-bottom:none}
+.sentrow .approw{flex:1;min-width:0;border-bottom:none}
+.senttoggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none;width:92px;padding:6px 10px 6px 4px;font-size:11px;color:var(--ink-3);cursor:pointer;white-space:nowrap}
+.senttoggle.none{cursor:default}
+.senttoggle.on{color:var(--pos);font-weight:600}
+.senttoggle input{appearance:none;-webkit-appearance:none;position:relative;width:36px;height:20px;margin:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-3);cursor:pointer;transition:background .15s}
+.senttoggle input::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink-3);transition:transform .15s}
+.senttoggle input:checked{background:var(--pos);border-color:var(--pos)}
+.senttoggle input:checked::after{transform:translateX(16px);background:#fff}
 .approw{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:13px 18px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
 .approw:last-child{border-bottom:none}
 .approw:hover{background:var(--surface-2)}
@@ -888,6 +898,7 @@ select.inp{appearance:none;background-image:none;padding-right:12px}
   .tiles.five .tile:last-child{grid-column:1/-1}
   .approw{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px}
   .approw .dl2:nth-child(3){display:none}
+  .senttoggle{width:74px;padding-right:8px;white-space:normal;text-align:center}
   .row2,.row3{grid-template-columns:1fr}
   .panel-hd{padding:11px 12px}
   .tbl th,.tbl td{padding:9px 10px}
@@ -1077,6 +1088,16 @@ function roundToggle(a) {
     return { status: back, statusBeforeDeferral: '', deadline: a.deadline || a.previousDeadline || '' };
   }
   return { status: 'deferred', statusBeforeDeferral: a.status };
+}
+/* Sent for good: the "Sent" toggle sets the Submitted status and its date. Applications past that point
+   (interview, waitlist) count as sent too, but only a Submitted one can be switched back. */
+const SENT_STATUSES = new Set(['submitted','interview','waitlisted']);
+const SENT_SWITCHABLE = new Set(['planned','inprogress','submitted']);
+const isSent = (a) => SENT_STATUSES.has(a.status);
+function sentPatch(a, sent) {
+  if (sent) return { status: 'submitted', statusBeforeSent: a.status, submittedAt: TODAY_ISO };
+  const back = ['planned','inprogress'].includes(a.statusBeforeSent) ? a.statusBeforeSent : 'inprogress';
+  return { status: back, statusBeforeSent: '', submittedAt: '' };
 }
 const LETTER_STATUS = [
   ['planned',   'Not asked yet'],
@@ -1313,7 +1334,8 @@ async function offer(filename, text) {
 
 /* ============================ derived data ============================ */
 const docsOf = (app) => app.docs || [];
-const missingCount = (app) => docsOf(app).filter(d => d.status === 'missing' && !d.optional).length;
+/* Once an application is sent, its unticked documents no longer count as missing. */
+const missingCount = (app) => isSent(app) ? 0 : docsOf(app).filter(d => d.status === 'missing' && !d.optional).length;
 const sentCount = (app) => docsOf(app).filter(d => d.status === 'provided').length;
 /** Optional documents enter the total only if the applicant chooses to submit them. */
 const neededCount = (app) => docsOf(app).filter(d => d.status !== 'waived' && (!d.optional || d.status === 'provided')).length;
@@ -1321,7 +1343,7 @@ const neededCount = (app) => docsOf(app).filter(d => d.status !== 'waived' && (!
 function docBadge(a) {
   const s = sentCount(a), n = neededCount(a), m = missingCount(a);
   if (!n) return '<span class="missbadge">—</span>';
-  return `<span class="docbadge">${s ? `<span class="sentb">${s}/${n} sent${m ? '' : ' ✓'}</span>` : ''}${m ? `<span class="missbadge on">${m} missing</span>` : ''}</span>`;
+  return `<span class="docbadge">${s ? `<span class="sentb">${s}/${n} sent${s < n ? '' : ' ✓'}</span>` : ''}${m ? `<span class="missbadge on">${m} missing</span>` : ''}</span>`;
 }
 const lettersFor = (appId) => state.letters.filter(l => l.applicationId === appId);
 const recName = (id) => (state.recommenders.find(r => r.id === id) || {}).name || 'Someone';
@@ -1374,6 +1396,19 @@ function letterWhen(l) {
   if (!app.deadline) return '<span class="lt-when">no deadline set</span>';
   const n = daysUntil(app.deadline);
   return `<span class="lt-when${n <= 7 ? ' soon' : n <= 30 ? ' near' : ''}">due ${esc(dstamp(app.deadline))}</span>`;
+}
+/** Switches an application to sent, or back after a confirmation. Returns false when the user keeps it as sent. */
+function setAppSent(id, sent) {
+  const app = state.apps.find(a => a.id === id);
+  if (!app || (!sent && !confirm(`${app.school} is marked as sent. Mark it as not sent?`))) return false;
+  state.apps = state.apps.map(a => a.id === id ? { ...a, ...sentPatch(a, sent) } : a);
+  persistApps(); render();
+  return true;
+}
+const sentLabel = (a) => a.submittedAt ? 'Sent ' + dstamp(a.submittedAt).replace(/ \d{4}$/, '') : isSent(a) ? 'Sent' : 'Not sent';
+function sentToggle(a) {
+  if (!SENT_SWITCHABLE.has(a.status)) return `<span class="senttoggle none${isSent(a) ? ' on' : ''}">${isSent(a) ? esc(sentLabel(a)) : ''}</span>`;
+  return `<label class="senttoggle${isSent(a) ? ' on' : ''}"><input type="checkbox" role="switch" data-appsent="${esc(a.id)}" ${isSent(a) ? 'checked' : ''} aria-label="Application sent: ${esc(a.school)}"><span>${esc(sentLabel(a))}</span></label>`;
 }
 function letterTick(l, name, chip) {
   return `<label class="lettertick"><input type="checkbox" data-lettersent="${l.id}" ${letterSent(l) ? 'checked' : ''} aria-label="Letter sent: ${esc(name)}">
@@ -1591,7 +1626,7 @@ function schedulePanel() {
 
 function viewDash() {
   const apps = state.apps.filter(a => OPEN_STATUSES.has(a.status));
-  const withDeadline = apps.filter(a => a.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
+  const withDeadline = apps.filter(a => a.deadline && !isSent(a)).sort((a,b) => a.deadline.localeCompare(b.deadline));
   const nearest = withDeadline[0];
   const totalMissing = state.apps.reduce((a,x) => a + missingCount(x), 0);
   const totalSent = state.apps.reduce((a,x) => a + sentCount(x), 0);
@@ -1611,7 +1646,7 @@ function viewDash() {
       <div class="hero-top">
         <p class="hero-fig">${apps.length
           ? (nearest ? `The nearest deadline is <b>${esc(nearest.school)}</b>, in <b>${daysUntil(nearest.deadline)} day${daysUntil(nearest.deadline)===1?'':'s'}</b>.${nearest.deadlineConfirmed===false?' <span style="color:var(--warn)" title="Not yet officially confirmed">⚠ not yet confirmed</span>':''}`
-                     : `${apps.length} application${apps.length===1?'':'s'} open, none with a deadline set yet.`)
+                     : `${apps.length} application${apps.length===1?'':'s'} open, ${apps.every(isSent) ? 'all sent' : 'none left to send has a deadline set'}.`)
           : `No applications yet — add the first one to get started.`}</p>
       </div>
       <div class="tiles five">
@@ -1685,11 +1720,8 @@ function proposalChip(a) {
 }
 function viewApps() {
   const allRows = state.apps.slice().sort((a,b) => {
-    const da = a.status === 'deferred', db = b.status === 'deferred';
-    if (da !== db) return da ? 1 : -1;
-    const oa = OPEN_STATUSES.has(a.status), ob = OPEN_STATUSES.has(b.status);
-    if (oa !== ob) return oa ? -1 : 1;
-    return (a.deadline||'9999').localeCompare(b.deadline||'9999');
+    const rank = (x) => x.status === 'deferred' ? 3 : isSent(x) ? 1 : OPEN_STATUSES.has(x.status) ? 0 : 2;
+    return rank(a) - rank(b) || (a.deadline||'9999').localeCompare(b.deadline||'9999');
   });
   const proposalCount = allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst).length;
   const greCount = allRows.filter(a => a.greRequirement === 'required' && OPEN_STATUSES.has(a.status)).length;
@@ -1703,12 +1735,13 @@ function viewApps() {
         const dl = deadlineLabel(a.deadline);
         const off = a.status === 'deferred';
         const firstOff = off && !rows.slice(0, i).some(x => x.status === 'deferred');
-        return `${firstOff ? `<div class="applist-sub">NOT APPLYING THIS ROUND · ${rows.filter(x => x.status === 'deferred').length}</div>` : ''}<button type="button" class="approw${off ? ' off' : ''}${PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst ? ' proposal-row' : ''}" data-openapp="${a.id}">
+        const firstSent = isSent(a) && !rows.slice(0, i).some(isSent);
+        return `${firstSent ? `<div class="applist-sub">SENT · ${rows.filter(isSent).length}</div>` : ''}${firstOff ? `<div class="applist-sub">NOT APPLYING THIS ROUND · ${rows.filter(x => x.status === 'deferred').length}</div>` : ''}<div class="sentrow${PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst ? ' proposal-row' : ''}"><button type="button" class="approw${off ? ' off' : ''}" data-openapp="${a.id}">
           <span class="nm"><b>${esc(a.school)}</b><span>${esc(a.program || '')}${a.priority ? ' · priority ' + a.priority : ''}${a.admissionProcess ? ' · selection timeline' : ''}</span>${rowChips(a, true)}</span>
           ${docBadge(a)}
           <span class="dl2 ${dl.cls}"><b>${deadlineWarn(a)}${esc(dl.text)}${deadlineTimeHint(a)}</b></span>
           ${statusChip(a.status)}
-        </button>`;
+        </button>${sentToggle(a)}</div>`;
       }).join('')}</div>` : `<div class="empty"><h3>No applications yet</h3><p>Add the schools and programs you're applying to — deadlines, documents and letters all live under each one.</p>
         <button class="btn pri" id="dash-add" style="flex:none">New application</button></div>`}
     </section>` };
@@ -2123,6 +2156,7 @@ function viewCompare() {
 }
 
 /* ============================ application sheet ============================ */
+const SENT_NOTE = (a) => isSent(a) ? 'Out of the upcoming deadlines and the missing documents.' : 'Switch on once the application is submitted on the portal.';
 function sheetApp(existing, focusDocId) {
   const a = existing ? { ...existing } : {
     id: null, school: '', program: '', status: 'planned', priority: 2,
@@ -2145,6 +2179,8 @@ function sheetApp(existing, focusDocId) {
         <div class="fld"><label for="a-school">School</label><input id="a-school" class="inp" type="text" value="${esc(a.school)}" data-autofocus></div>
         <div class="fld"><label for="a-program">Program</label><input id="a-program" class="inp" type="text" value="${esc(a.program)}" placeholder="e.g. PhD in Economics"></div>
       </div>
+      ${existing && SENT_SWITCHABLE.has(a.status) ? `<div class="round-card${isSent(a) ? '' : ' off'}" id="a-sent">
+        <div class="rc-txt"><b>Application sent</b><span>${SENT_NOTE(a)}</span></div>${sentToggle(a)}</div>` : ''}
       ${existing && ROUND_SWITCHABLE.has(a.status) ? `<div class="round-card${a.status === 'deferred' ? ' off' : ''}" id="a-round">
         <div class="rc-txt"><b>${a.status === 'deferred' ? 'Not applying this round' : 'Applying this round'}</b><span>${a.status === 'deferred' ? 'Kept for the next cycle. It stays out of this year’s deadlines and workload.' : 'Counts toward this year’s deadlines and preparation workload.'}</span></div>
         <button type="button" class="btn" id="a-round-btn">${a.status === 'deferred' ? 'Bring back this round' : 'Set aside for next cycle'}</button></div>` : ''}
@@ -2199,11 +2235,25 @@ function sheetApp(existing, focusDocId) {
       persistApps(); render();
       $('#a-status', root).value = a.status;
       if (a.deadline && !$('#a-deadline', root).value) $('#a-deadline', root).value = a.deadline;
-      const off = a.status === 'deferred', card = $('#a-round', root);
+      const off = a.status === 'deferred', card = $('#a-round', root), sentCard = $('#a-sent', root);
+      if (sentCard) sentCard.hidden = off;
       card.classList.toggle('off', off);
       card.querySelector('b').textContent = off ? 'Not applying this round' : 'Applying this round';
       card.querySelector('.rc-txt span').textContent = off ? 'Kept for the next cycle. It stays out of this year’s deadlines and workload.' : 'Counts toward this year’s deadlines and preparation workload.';
       $('#a-round-btn', root).textContent = off ? 'Bring back this round' : 'Set aside for next cycle';
+    });
+    $('#a-sent', root)?.addEventListener('change', (e) => {
+      e.stopPropagation(); // the page-wide listener handles the list only
+      const box = e.target, card = $('#a-sent', root);
+      if (!setAppSent(a.id, box.checked)) { box.checked = !box.checked; return; }
+      const { status, statusBeforeSent, submittedAt } = state.apps.find(x => x.id === a.id);
+      Object.assign(a, { status, statusBeforeSent, submittedAt });
+      $('#a-status', root).value = status;
+      card.classList.toggle('off', !isSent(a));
+      card.querySelector('.rc-txt span').textContent = SENT_NOTE(a);
+      card.querySelector('.senttoggle').outerHTML = sentToggle(a);
+      const round = $('#a-round', root); if (round) round.hidden = isSent(a);
+      card.querySelector('input').focus({ preventScroll: true });
     });
     if (existing) wireMailPanel(root, a);
     $('#a-addletter', root)?.addEventListener('click', () => { closeSheet(); sheetLetter(null, null, a.id); });
@@ -2235,6 +2285,9 @@ function sheetApp(existing, focusDocId) {
         placeIndustry: Number($('#a-place-ind', root).value) || null,
         placeGov: Number($('#a-place-gov', root).value) || null,
       };
+      // the Status menu can also mark it as sent, or take that back
+      if (rec.status === 'submitted' && a.status !== 'submitted') Object.assign(rec, sentPatch(a, true));
+      else if (['planned','inprogress','deferred'].includes(rec.status)) Object.assign(rec, { statusBeforeSent: '', submittedAt: '' });
       chk.cleanup(true);
       state.apps = existing ? state.apps.map(x => x.id === rec.id ? rec : x) : [...state.apps, rec];
       persistApps(); closeSheet(); render();
@@ -2564,6 +2617,12 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#dash-addrec')) { sheetRec(null); return; }
 });
 document.addEventListener('change', (e) => {
+  const app = e.target.closest('[data-appsent]');
+  if (app) {
+    if (!setAppSent(app.dataset.appsent, app.checked)) app.checked = !app.checked;
+    else $(`[data-appsent="${app.dataset.appsent}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const box = e.target.closest('[data-lettersent]');
   if (!box) return;
   const id = box.dataset.lettersent, inSheet = sheetEl().contains(box);
