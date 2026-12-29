@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com; connect-src 'self' https://www.googleapis.com; img-src 'self' https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<title>Viewing Room</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f0ea">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Viewing">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><h1>Viewing Room</h1><p id="budget" role="status"></p></header>
+<p id="progress" role="status"></p>
+<main id="view" tabindex="-1"></main>
+<nav id="nav" aria-label="Sections"></nav>
+<dialog id="dialog"></dialog>
+
+<template id="privacy">
+  <h2>Privacy and terms</h2>
+  <p>This is a personal tool. It uses YouTube API Services to list videos, and YouTube's own player to play them.</p>
+  <p><b>Kept on this device only:</b> your access key, channels, saved videos, playback positions and watch time, in the browser's storage. Nothing is sent to the publisher. Titles, dates, lengths and view counts from YouTube are refreshed, or deleted after 30 days at most.</p>
+  <p><b>Sent to Google:</b> your IP address, your access key and the list of channels requested, when the video list or its images load. When you play a video, YouTube also receives what you watch, may show ads and may store data on this device.</p>
+  <p><b>Delete everything:</b> use "Delete all data" in Settings, and delete the access key in your Google account.</p>
+  <p>By using this tool you agree to the <a href="https://www.youtube.com/t/terms" target="_blank">YouTube Terms of Service</a>. See also the <a href="https://policies.google.com/privacy" target="_blank">Google Privacy Policy</a> and this site's <a href="../../legal.html">legal notice and contact</a>.</p>
+</template>
+</body>
+</html>

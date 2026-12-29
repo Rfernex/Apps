@@ -8,6 +8,7 @@ Personal browser apps, served by GitHub Pages at https://rfernex.github.io/Apps/
 - **[Italiano](italian/)**: Italian vocabulary, grammar lessons, verb tables and translation.
 - **[Reading Room](reading/)**: reading progress over a Zotero library.
 - **[GRE Quant Quest](gre-quest/)**: GRE quantitative practice. A private app: only a connect page is published.
+- **[Viewing Room](viewing/)**: YouTube videos from chosen channels, sorted by topic, with a daily limit on entertainment. The channel list is entered on each device and is not in this repository.
 
 ## Private app
 
@@ -19,7 +20,7 @@ Admissions contains short notes on named researchers (`phd/research-fit.md`, `ph
 
 ## Outside services
 
-The pages load nothing from outside services: fonts, MathJax and PDF.js are hosted in this repository. The GitHub API is called only when sync is turned on with a token. Some features of Admissions, Italiano, Reading Room and GRE Quant Quest call further services when used (translation, literature search, Zotero, language models). The pages carry a no-index tag.
+Except for Viewing Room, the pages load nothing from outside services: fonts, MathJax and PDF.js are hosted in this repository. The GitHub API is called only when sync is turned on with a token. Some features of Admissions, Italiano, Reading Room and GRE Quant Quest call further services when used (translation, literature search, Zotero, language models). Viewing Room uses YouTube API Services with the user's own key, YouTube images and YouTube's player. The pages carry a no-index tag.
 
 ## Third-party material
 
