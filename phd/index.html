@@ -612,6 +612,8 @@ main{flex:1;min-width:0}
 .sentrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .sentrow:last-child{border-bottom:none}
 .sentrow .approw{flex:1;min-width:0;border-bottom:none}
+.apptabs{margin:12px 18px 0;max-width:340px}
+.apptabs+.applist{margin-top:12px;border-top:1px solid var(--line)}
 .senttoggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none;width:92px;padding:6px 10px 6px 4px;font-size:11px;color:var(--ink-3);cursor:pointer;white-space:nowrap}
 .senttoggle.none{cursor:default}
 .senttoggle.on{color:var(--pos);font-weight:600}
@@ -1094,6 +1096,8 @@ function roundToggle(a) {
 const SENT_STATUSES = new Set(['submitted','interview','waitlisted']);
 const SENT_SWITCHABLE = new Set(['planned','inprogress','submitted']);
 const isSent = (a) => SENT_STATUSES.has(a.status);
+/* The Sent tab keeps every application that was sent, whatever came of it. */
+const inSentTab = (a) => isSent(a) || ['accepted','rejected'].includes(a.status) || (['declined','withdrawn'].includes(a.status) && !!a.submittedAt);
 function sentPatch(a, sent) {
   if (sent) return { status: 'submitted', statusBeforeSent: a.status, submittedAt: TODAY_ISO };
   const back = ['planned','inprogress'].includes(a.statusBeforeSent) ? a.statusBeforeSent : 'inprogress';
@@ -1407,7 +1411,7 @@ function setAppSent(id, sent) {
 }
 const sentLabel = (a) => a.submittedAt ? 'Sent ' + dstamp(a.submittedAt).replace(/ \d{4}$/, '') : isSent(a) ? 'Sent' : 'Not sent';
 function sentToggle(a) {
-  if (!SENT_SWITCHABLE.has(a.status)) return `<span class="senttoggle none${isSent(a) ? ' on' : ''}">${isSent(a) ? esc(sentLabel(a)) : ''}</span>`;
+  if (!SENT_SWITCHABLE.has(a.status)) return `<span class="senttoggle none${inSentTab(a) ? ' on' : ''}">${a.submittedAt || isSent(a) ? esc(sentLabel(a)) : ''}</span>`;
   return `<label class="senttoggle${isSent(a) ? ' on' : ''}"><input type="checkbox" role="switch" data-appsent="${esc(a.id)}" ${isSent(a) ? 'checked' : ''} aria-label="Application sent: ${esc(a.school)}"><span>${esc(sentLabel(a))}</span></label>`;
 }
 function letterTick(l, name, chip) {
@@ -1697,6 +1701,7 @@ const PROPOSAL_REQUIREMENTS = {
 };
 let showDetailedProposalsOnly = false;
 let showGreRequiredOnly = false;
+let showSentTab = false;
 /* Whether the GRE is mandatory for this applicant, set per application.
    Only "required" and "recommended" get a badge on the row. */
 const GRE_OPTIONS = [['', 'Not recorded'], ['required', 'Required'], ['recommended', 'Recommended'], ['optional', 'Optional'], ['not-used', 'Not used']];
@@ -1719,30 +1724,33 @@ function proposalChip(a) {
   return p ? `<span class="proposal-chip${p.supervisorFirst ? ' supervisor' : ''}">${esc(p.label)}</span>` : '';
 }
 function viewApps() {
-  const allRows = state.apps.slice().sort((a,b) => {
-    const rank = (x) => x.status === 'deferred' ? 3 : isSent(x) ? 1 : OPEN_STATUSES.has(x.status) ? 0 : 2;
+  const sentRows = state.apps.filter(inSentTab)
+    .sort((a,b) => (b.submittedAt||'').localeCompare(a.submittedAt||'') || (a.deadline||'9999').localeCompare(b.deadline||'9999'));
+  const allRows = state.apps.filter(a => !inSentTab(a)).sort((a,b) => {
+    const rank = (x) => x.status === 'deferred' ? 2 : OPEN_STATUSES.has(x.status) ? 0 : 1;
     return rank(a) - rank(b) || (a.deadline||'9999').localeCompare(b.deadline||'9999');
   });
   const proposalCount = allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst).length;
   const greCount = allRows.filter(a => a.greRequirement === 'required' && OPEN_STATUSES.has(a.status)).length;
-  const rows = (showDetailedProposalsOnly ? allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst) : allRows)
+  const rows = showSentTab ? sentRows : (showDetailedProposalsOnly ? allRows.filter(a => PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst) : allRows)
     .filter(a => !showGreRequiredOnly || (a.greRequirement === 'required' && OPEN_STATUSES.has(a.status)));
   return { html: `
     <section class="panel">
-      <div class="panel-hd"><h2>Applications</h2><span class="sub">${allRows.filter(a => a.status !== 'deferred').length} this round${allRows.some(a => a.status === 'deferred') ? ` · ${allRows.filter(a => a.status === 'deferred').length} set aside` : ''}</span></div>
-      <div class="proposal-tools"><button type="button" class="btn ${showDetailedProposalsOnly ? 'pri' : ''}" data-proposal-filter aria-pressed="${showDetailedProposalsOnly}">${showDetailedProposalsOnly ? 'Show all applications' : `Detailed proposals (${proposalCount})`}</button><button type="button" class="btn ${showGreRequiredOnly ? 'pri' : ''}" data-gre-filter aria-pressed="${showGreRequiredOnly}">${showGreRequiredOnly ? 'Show all applications' : `GRE required (${greCount})`}</button><p class="hint">Paris 1/PSE needs a separate supervisor-first proposal. Schools set aside for the next cycle stay at the bottom of the list with their notes and documents. Open one to bring it back this round.</p></div>
+      <div class="panel-hd"><h2>Applications</h2><span class="sub">${state.apps.filter(a => a.status !== 'deferred').length} this round${allRows.some(a => a.status === 'deferred') ? ` · ${allRows.filter(a => a.status === 'deferred').length} set aside` : ''}</span></div>
+      <div class="seg apptabs" role="group" aria-label="Applications to show">${[[false, 'To send', allRows.filter(a => OPEN_STATUSES.has(a.status)).length], [true, 'Sent', sentRows.length]]
+        .map(([v, l, n]) => `<button type="button" data-apptab="${v ? 'sent' : 'todo'}" aria-pressed="${showSentTab === v}">${l} (${n})</button>`).join('')}</div>
+      ${showSentTab ? '' : `<div class="proposal-tools"><button type="button" class="btn ${showDetailedProposalsOnly ? 'pri' : ''}" data-proposal-filter aria-pressed="${showDetailedProposalsOnly}">${showDetailedProposalsOnly ? 'Show all applications' : `Detailed proposals (${proposalCount})`}</button><button type="button" class="btn ${showGreRequiredOnly ? 'pri' : ''}" data-gre-filter aria-pressed="${showGreRequiredOnly}">${showGreRequiredOnly ? 'Show all applications' : `GRE required (${greCount})`}</button><p class="hint">Paris 1/PSE needs a separate supervisor-first proposal. Schools set aside for the next cycle stay at the bottom of the list with their notes and documents. Open one to bring it back this round.</p></div>`}
       ${rows.length ? `<div class="applist">${rows.map((a, i) => {
         const dl = deadlineLabel(a.deadline);
         const off = a.status === 'deferred';
         const firstOff = off && !rows.slice(0, i).some(x => x.status === 'deferred');
-        const firstSent = isSent(a) && !rows.slice(0, i).some(isSent);
-        return `${firstSent ? `<div class="applist-sub">SENT · ${rows.filter(isSent).length}</div>` : ''}${firstOff ? `<div class="applist-sub">NOT APPLYING THIS ROUND · ${rows.filter(x => x.status === 'deferred').length}</div>` : ''}<div class="sentrow${PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst ? ' proposal-row' : ''}"><button type="button" class="approw${off ? ' off' : ''}" data-openapp="${a.id}">
+        return `${firstOff ? `<div class="applist-sub">NOT APPLYING THIS ROUND · ${rows.filter(x => x.status === 'deferred').length}</div>` : ''}<div class="sentrow${PROPOSAL_REQUIREMENTS[a.id] && !PROPOSAL_REQUIREMENTS[a.id].supervisorFirst ? ' proposal-row' : ''}"><button type="button" class="approw${off ? ' off' : ''}" data-openapp="${a.id}">
           <span class="nm"><b>${esc(a.school)}</b><span>${esc(a.program || '')}${a.priority ? ' · priority ' + a.priority : ''}${a.admissionProcess ? ' · selection timeline' : ''}</span>${rowChips(a, true)}</span>
           ${docBadge(a)}
           <span class="dl2 ${dl.cls}"><b>${deadlineWarn(a)}${esc(dl.text)}${deadlineTimeHint(a)}</b></span>
           ${statusChip(a.status)}
         </button>${sentToggle(a)}</div>`;
-      }).join('')}</div>` : `<div class="empty"><h3>No applications yet</h3><p>Add the schools and programs you're applying to — deadlines, documents and letters all live under each one.</p>
+      }).join('')}</div>` : showSentTab ? `<div class="empty"><h3>Nothing sent yet</h3><p>Switch on “Sent” next to an application and it moves here.</p></div>` : `<div class="empty"><h3>No applications yet</h3><p>Add the schools and programs you're applying to — deadlines, documents and letters all live under each one.</p>
         <button class="btn pri" id="dash-add" style="flex:none">New application</button></div>`}
     </section>` };
 }
@@ -2156,7 +2164,7 @@ function viewCompare() {
 }
 
 /* ============================ application sheet ============================ */
-const SENT_NOTE = (a) => isSent(a) ? 'Out of the upcoming deadlines and the missing documents.' : 'Switch on once the application is submitted on the portal.';
+const SENT_NOTE = (a) => isSent(a) ? 'Kept in the Sent tab, out of the upcoming deadlines and the missing documents.' : 'Switch on once the application is submitted on the portal.';
 function sheetApp(existing, focusDocId) {
   const a = existing ? { ...existing } : {
     id: null, school: '', program: '', status: 'planned', priority: 2,
@@ -2602,6 +2610,8 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-prep-clear]')) { selectedPrepKind = ''; selectedPrepSharedKey = ''; render(); $('#prep-detail')?.scrollIntoView({ block: 'start' }); return; }
   const focusDoc = e.target.closest('[data-prep-open-doc]');
   if (focusDoc) { const a = state.apps.find(x => x.id === focusDoc.dataset.prepApp); if (a) sheetApp(a, focusDoc.dataset.prepOpenDoc); return; }
+  const appTab = e.target.closest('[data-apptab]');
+  if (appTab) { showSentTab = appTab.dataset.apptab === 'sent'; render(); $(`[data-apptab="${appTab.dataset.apptab}"]`)?.focus({ preventScroll: true }); return; }
   if (e.target.closest('[data-proposal-filter]')) { showDetailedProposalsOnly = !showDetailedProposalsOnly; render(); return; }
   if (e.target.closest('[data-gre-filter]')) { showGreRequiredOnly = !showGreRequiredOnly; render(); return; }
   if (e.target.closest('[data-close]') || e.target === scrim()) { closeSheet(); return; }
@@ -2620,7 +2630,7 @@ document.addEventListener('change', (e) => {
   const app = e.target.closest('[data-appsent]');
   if (app) {
     if (!setAppSent(app.dataset.appsent, app.checked)) app.checked = !app.checked;
-    else $(`[data-appsent="${app.dataset.appsent}"]`)?.focus({ preventScroll: true });
+    else $(`[data-apptab="${app.checked ? 'sent' : 'todo'}"]`)?.focus({ preventScroll: true }); // the row has moved to the other tab
     return;
   }
   const box = e.target.closest('[data-lettersent]');
