@@ -36,7 +36,7 @@ const shortDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'num
 
 // ---- archive
 // Redraws only when it cannot interrupt a video, a dialog or typing.
-const redraw = () => { if (!ui.playing && !$('dialog').open && !/INPUT|SELECT/.test(document.activeElement.tagName)) render(); };
+const redraw = () => { if (!ui.playing && !$('dialog').open && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render(); };
 const progress = () => {
   const left = unread(load().channels), n = library.videos.size.toLocaleString('en-GB');
   $('progress').textContent = ui.busy && left ? `Reading older videos: ${n} so far, ${left} channels to go. Keep the app open.` : '';
@@ -152,6 +152,17 @@ function videoRow(v, s, plan) {
 }
 const errorBox = () => ui.error && el('p', { className: 'notice', textContent: ui.error, attrs: { role: 'alert' } });
 
+const listField = (label) => el('label', {}, label, el('textarea', { name: 'list', rows: 3, spellcheck: false, autocapitalize: 'off' }));
+// Shown while the device has a key but no channel.
+const listForm = () => el('form', { on: { submit: (e) => {
+  e.preventDefault();
+  const text = e.target.elements.list.value.trim();
+  if (!text) return;
+  try { ui.error = ''; change((s) => core.importSetup(s, text)); } catch (err) { ui.error = err.message; return render(); }
+  document.activeElement.blur(); refresh(0);
+} } }, listField('Paste your channel list. On the other device, open Settings and press "Copy channel list".'),
+  el('button', { className: 'main', textContent: 'Load channels' }));
+
 // ---- views
 const views = {
   setup: (s) => [
@@ -166,7 +177,7 @@ const views = {
       if (list) try { change((s) => core.importSetup(s, list)); } catch (err) { ui.error = err.message; const p = $('view').querySelector('.notice'); p ? p.textContent = ui.error : e.target.before(errorBox()); return; }
       localStorage.setItem(KEY, k); document.activeElement.blur(); refresh(0);
     } } }, el('label', {}, 'Access key', el('input', { name: 'k', type: 'password', autocomplete: 'off' })),
-      s.channels.length ? '' : el('label', {}, 'Channel list (optional)', el('textarea', { name: 'list', rows: 3, spellcheck: false, autocapitalize: 'off' })), el('button', { className: 'main', textContent: 'Save and load videos' })),
+      s.channels.length ? '' : listField('Channel list, if you have one from another device'), el('button', { className: 'main', textContent: 'Save and load videos' })),
     $('privacy').content.cloneNode(true)],
 
   player: () => {
@@ -179,6 +190,8 @@ const views = {
   },
 
   videos: (s) => {
+    if (!s.channels.length) return [el('h2', { textContent: 'No channels yet' }), errorBox(), listForm(),
+      el('p', { className: 'soft', textContent: 'Or add channels one by one in Settings.' })];
     const { list, total } = core.pickList([...library.videos.values()], s, { ...ui, isPhone, now: Date.now() });
     const open = s.channels.filter((c) => !core.whyBlocked(s, c, isPhone, Date.now()));
     const shown = open.filter((c) => !ui.theme || c.sorted || c.themes.includes(ui.theme)).sort((a, b) => a.name.localeCompare(b.name));
@@ -194,7 +207,7 @@ const views = {
       chips('Order', SORTS, ui.sort, (sort) => set({ sort })),
       errorBox(), ui.busy && !list.length ? el('p', { className: 'end', textContent: 'Loading your channels.' }) : '',
       el('ul', {}, ...list.map((v) => videoRow(v, s))),
-      ui.busy && !list.length ? '' : el('p', { className: 'end', textContent: list.length ? `${list.length} of ${total.toLocaleString('en-GB')} videos` : s.channels.length ? 'No videos here.' : 'No channels yet. Add some in Settings.' }),
+      ui.busy && !list.length ? '' : el('p', { className: 'end', textContent: list.length ? `${list.length} of ${total.toLocaleString('en-GB')} videos` : 'No videos here.' }),
       ui.query && !total && (ui.theme || ui.channelId) ? button(`Search every channel for "${ui.query}"`, () => set({ theme: '', channelId: '' }), { className: 'wide' }) : '',
       list.length < total ? button('Show more', () => { const y = scrollY; ui.limit += core.STEP; render(); scrollTo(0, y); }, { className: 'wide' }) : ''];
   },
