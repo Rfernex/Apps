@@ -47,7 +47,7 @@ async function refresh(every = CHECK_EVERY) {
   try {
     await updateLibrary(load().channels, key(), { every, progress,
       wanted: (id) => load().channels.some((c) => c.id === id), onNewest: () => { redraw(); progress(); } });
-  } catch (e) { ui.error = 'The archive is not complete yet. It continues the next time you open the app. ' + e.message; }
+  } catch (e) { ui.error = /API key not valid/.test(e.message) ? 'Google does not recognise the access key saved here. Replace it in Settings.' : 'The archive is not complete yet. It continues the next time you open the app. ' + e.message; }
   ui.busy = false; redraw(); progress();
 }
 
@@ -152,6 +152,13 @@ function videoRow(v, s, plan) {
 }
 const errorBox = () => ui.error && el('p', { className: 'notice', textContent: ui.error, attrs: { role: 'alert' } });
 
+// "new-password" keeps the browser from filling in another password saved for this site.
+const keyField = (label) => el('label', {}, label, el('input', { name: 'k', type: 'password', autocomplete: 'new-password' }));
+// The other apps on this site share one unlock key, which a browser may fill in here by mistake.
+const saveKey = (k) => {
+  if (k === localStorage.getItem('appsKey.v1')) throw new Error('This is the unlock key of your other apps, not the YouTube access key. Your browser may have filled it in.');
+  localStorage.setItem(KEY, k);
+};
 const listField = (label) => el('label', {}, label, el('textarea', { name: 'list', rows: 3, spellcheck: false, autocapitalize: 'off' }));
 // Shown while the device has a key but no channel.
 const listForm = () => el('form', { on: { submit: (e) => {
@@ -174,9 +181,9 @@ const views = {
       const list = e.target.elements.list?.value.trim();
       if (!k) return;
       ui.error = '';
-      if (list) try { change((s) => core.importSetup(s, list)); } catch (err) { ui.error = err.message; const p = $('view').querySelector('.notice'); p ? p.textContent = ui.error : e.target.before(errorBox()); return; }
-      localStorage.setItem(KEY, k); document.activeElement.blur(); refresh(0);
-    } } }, el('label', {}, 'Access key', el('input', { name: 'k', type: 'password', autocomplete: 'off' })),
+      try { saveKey(k); if (list) change((s) => core.importSetup(s, list)); } catch (err) { localStorage.removeItem(KEY); ui.error = err.message; const p = $('view').querySelector('.notice'); p ? p.textContent = ui.error : e.target.before(errorBox()); return; }
+      document.activeElement.blur(); refresh(0);
+    } } }, keyField('Access key'),
       s.channels.length ? '' : listField('Channel list, if you have one from another device'), el('button', { className: 'main', textContent: 'Save and load videos' })),
     $('privacy').content.cloneNode(true)],
 
@@ -258,6 +265,9 @@ const views = {
         el('label', {}, 'Theme. Entertainment waits 24 hours.', el('select', { name: 'theme' }, ...core.THEMES.map(option))), el('button', { className: 'main', textContent: 'Add channel' })),
       library.missing.size ? el('p', { className: 'notice', textContent: 'No video list found for: ' + s.channels.filter((c) => library.missing.has(c.id)).map((c) => c.name).join(', ') }) : '',
       ...group('Serious channels', 'serious'), ...group('Entertainment channels', 'fun'),
+      el('h2', { textContent: 'Access key' }),
+      el('form', { on: { submit: (e) => { e.preventDefault(); const k = e.target.elements.k.value.trim(); if (!k) return; ui.error = ''; try { saveKey(k); } catch (err) { ui.error = err.message; render(); return scrollTo(0, 0); } document.activeElement.blur(); ui.view = 'videos'; refresh(0); render(); scrollTo(0, 0); } } },
+        keyField('Replace the key saved on this device'), button('Save key', (e) => e.target.form.requestSubmit())),
       s.channels.length ? button('Copy channel list', (e) => navigator.clipboard.writeText(core.exportSetup(s)).then(() => { e.target.textContent = 'Copied. Paste it on the other device'; }, () => { e.target.textContent = 'Copying was refused by the browser'; }), { className: 'wide' }) : '',
       $('privacy').content.cloneNode(true),
       button('Delete all data', () => { if (confirm('Delete the key, channels, saved videos and watch time from this device?')) { [STATE, KEY].forEach((k) => localStorage.removeItem(k)); forgetAll(); render(); } })];
